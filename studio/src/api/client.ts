@@ -1,8 +1,7 @@
-import type { Block } from '../schema/block'
+import type { AnnotationFile } from '../schema/annotations'
 import type { Brand } from '../schema/brand'
 import type { Deck } from '../schema/deck'
 import type { Issue } from '../schema/issues'
-import type { Layout } from '../schema/layout'
 import type { Theme } from '../schema/theme'
 import { assetVersion, cloudApi } from './cloud/backend'
 import { CLOUD } from './cloud/config'
@@ -14,6 +13,10 @@ export type DeckSummary = {
   title: string
   slideCount: number
   format: Deck['format'] | null
+  meta?: Deck['meta']
+  description?: string
+  /** Offene Anmerkungen. */
+  openNotes: number
   issues: Issue[]
 }
 
@@ -41,49 +44,24 @@ export function setBundle(value: Bundle) {
 
 const fixed = <T>(value: T): Promise<Result<T>> => Promise.resolve({ ok: true, value })
 
-/** Datei-Dienst des Dev-Servers (server/vitePlugin.ts). */
+/** Datei-Dienst des Dev-Servers (server/vitePlugin.ts). Die App liest nur – geschrieben werden Anmerkungen (und Probe-Zeiten). */
 const localApi = {
   listDecks: () => request('/api/decks', (b) => b.decks as DeckSummary[]),
   getDeck: (name: string) => request(`/api/decks/${encodeURIComponent(name)}`, (b) => b.deck as Deck),
-  saveDeck: (name: string, deck: Deck) =>
-    request(`/api/decks/${encodeURIComponent(name)}`, (b) => b.deck as Deck, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(deck),
-    }),
   getBrand: () => request('/api/brand', (b) => b.brand as Brand),
   getTheme: (name: string) => request(`/api/themes/${encodeURIComponent(name)}`, (b) => b.theme as Theme),
-  listLayouts: () => request('/api/layouts', (b) => b.layouts as Layout[]),
-  listThemes: () => request('/api/themes', (b) => b.themes as Theme[]),
-  listBlocks: () => request('/api/blocks', (b) => b.blocks as Block[]),
-  listTemplates: () => request('/api/templates', (b) => b.templates as { name: string; deck: Deck }[]),
-  createDeck: (name: string, deck: Deck) =>
-    request('/api/decks', (b) => b.name as string, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, deck }),
-    }),
-  listAssets: (name: string) => request(`/api/decks/${encodeURIComponent(name)}/assets`, (b) => b.assets as AssetInfo[]),
-  listBrandAssets: () => request('/api/brand/assets', (b) => b.assets as AssetInfo[]),
-  uploadAsset: (name: string, file: Blob, fileName: string) =>
-    request(`/api/decks/${encodeURIComponent(name)}/assets?file=${encodeURIComponent(fileName)}`, (b) => b.path as string, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
-      body: file,
-    }),
-  deleteAsset: (name: string, path: string) =>
-    request(`/api/decks/${encodeURIComponent(name)}/assets?path=${encodeURIComponent(path)}`, () => true, { method: 'DELETE' }),
-  uploadFont: (file: Blob, fileName: string) =>
-    request(`/api/brand/fonts?file=${encodeURIComponent(fileName)}`, (b) => b.path as string, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
-      body: file,
-    }),
-  saveBrand: (brand: Brand) =>
-    request('/api/brand', (b) => b.brand as Brand, {
+  /** Fehlende Datei = leere Liste. */
+  getAnnotations: (name: string) =>
+    request(`/api/decks/${encodeURIComponent(name)}/annotations`, (b) => b.annotations as AnnotationFile),
+  /**
+   * Speichert Anmerkungen: `file` = gewünschter Stand, `base` = Stand, den die App zuletzt gesehen hat.
+   * Der Server liest vor dem Schreiben neu und führt nach `id` zusammen – das Ergebnis kommt zurück.
+   */
+  saveAnnotations: (name: string, file: AnnotationFile, base: AnnotationFile) =>
+    request(`/api/decks/${encodeURIComponent(name)}/annotations`, (b) => b.annotations as AnnotationFile, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(brand),
+      body: JSON.stringify({ annotations: file, base }),
     }),
 }
 
@@ -96,8 +74,6 @@ export const api: typeof localApi = {
   getBrand: () => (bundle ? fixed(bundle.brand) : backend.getBrand()),
   getTheme: (name) => (bundle?.theme ? fixed(bundle.theme) : backend.getTheme(name)),
 }
-
-export type AssetInfo = { path: string; size: number; kind: 'image' | 'video' | 'lottie' | 'other' }
 
 /**
  * URL einer Datei: "assets/foto.jpg" → "/decks/<name>/assets/foto.jpg",

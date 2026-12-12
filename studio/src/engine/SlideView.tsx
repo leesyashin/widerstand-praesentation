@@ -4,7 +4,7 @@ import type { Background, Effect, Element, Look, PathElement, Slide, VideoElemen
 import { resolveColor, type TextStyles } from './brand'
 import { ChartBody } from './chart'
 import { useEffectScale, useTextStyles } from './context'
-import { CUSTOM_COMPONENTS } from './custom'
+import { findCustomComponent } from './custom'
 import { Grain, LightSweep, MeshBackground } from './effects'
 import { findIcon, LucideIcon } from './icons'
 import { BUILD_IN_EVENT } from './buildEvents'
@@ -39,7 +39,7 @@ export function SlideView({
   width: number
   height: number
 }) {
-  // Eigene Kennung je Darstellung: dieselbe Folie hängt oft mehrfach im Dokument (Editor, Vorschau, Präsentation).
+  // Eigene Kennung je Darstellung: dieselbe Folie hängt oft mehrfach im Dokument (Ansicht, Vorschau, Präsentation).
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const ctx: Ctx = { deckName, mode, width, height, uid }
   const fx = useEffectScale()
@@ -277,6 +277,8 @@ function ElementBody({ element: el, ctx }: { element: Element; ctx: Ctx }): Reac
       return <ChartBody el={el} />
     case 'lottie':
       return <LottieView el={el} url={assetUrl(ctx.deckName, el.src)} mode={ctx.mode} />
+    case 'html':
+      return <HtmlBody el={el} ctx={ctx} />
     case 'shape':
       return <ShapeBody el={el} />
     case 'icon': {
@@ -290,7 +292,7 @@ function ElementBody({ element: el, ctx }: { element: Element; ctx: Ctx }): Reac
       return <LucideIcon node={node} color={color} strokeWidth={el.strokeWidth ?? 1.5} />
     }
     case 'custom': {
-      const mod = CUSTOM_COMPONENTS[el.component]
+      const mod = findCustomComponent(ctx.deckName, el.component)
       if (!mod) return <Placeholder label={`Komponente ${el.component}`} note={`custom/${el.component}.tsx fehlt`} />
       const parsed = mod.schema ? mod.schema.safeParse(el.props ?? {}) : { success: true as const, data: el.props ?? {} }
       if (!parsed.success) {
@@ -310,7 +312,7 @@ function ElementBody({ element: el, ctx }: { element: Element; ctx: Ctx }): Reac
   }
 }
 
-/** Typografie eines Text-Elements als CSS – auch für das Bearbeitungsfeld im Editor. */
+/** Typografie eines Text-Elements als CSS. */
 export function textCss(el: Extract<Element, { type: 'text' }>, styles: TextStyles): CSSProperties {
   const s = styles[el.style ?? 'body']
   return {
@@ -354,6 +356,37 @@ function VideoBody({ el, ctx }: { el: VideoElement; ctx: Ctx }) {
       playsInline
       preload={ctx.mode === 'thumb' ? 'metadata' : 'auto'}
       style={{ objectFit: el.fit ?? 'cover', borderRadius: el.radius }}
+    />
+  )
+}
+
+/**
+ * Eigenständige HTML-Seite im Rahmen. sandbox ohne allow-same-origin: die Seite läuft in einer eigenen, leeren Herkunft
+ * und kommt weder an die App noch an deren Speicher/Cookies. Ohne `interactive` fängt der Rahmen keine Zeigerereignisse ab.
+ */
+function HtmlBody({ el, ctx }: { el: Extract<Element, { type: 'html' }>; ctx: Ctx }) {
+  // Vorschaubilder (Folienleiste): kein lebendiger Rahmen – jede Seite würde sonst in der Leiste laufen.
+  if (ctx.mode === 'thumb') {
+    return (
+      <div className="el-html el-html--thumb">
+        <span>{el.src.replace(/^assets\//, '')}</span>
+      </div>
+    )
+  }
+  return (
+    <iframe
+      className="el-html"
+      src={assetUrl(ctx.deckName, el.src)}
+      title={el.name ?? el.src}
+      sandbox="allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock"
+      allow="fullscreen"
+      referrerPolicy="no-referrer"
+      loading="eager"
+      onLoad={(e) => (e.currentTarget.dataset.loaded = '1')}
+      tabIndex={el.interactive ? 0 : -1}
+      scrolling={el.interactive ? undefined : 'no'}
+      data-interactive={el.interactive ? '1' : undefined}
+      style={{ pointerEvents: el.interactive ? 'auto' : 'none' }}
     />
   )
 }

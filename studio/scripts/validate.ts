@@ -4,7 +4,10 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { listDeckNames, listThemeNames, readBrand, readDeck, readLayouts, readTheme, STUDIO_ROOT } from '../server/decks'
+import { existsSync } from 'node:fs'
+import { readAnnotations } from '../server/annotations'
 import { readBlocks, readDeckTemplates } from '../server/templates'
+import { findElement } from '../src/view/locate'
 import { PaletteLibrary } from '../src/schema/palette'
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'))
@@ -76,6 +79,25 @@ for (const name of names) {
   const result = await readDeck(name)
   if (result.ok) {
     console.log(`✓ decks/${name}  ·  ${result.deck.slides.length} Folien  ·  ${result.deck.format.preset}`)
+    // annotations.json (falls vorhanden): Schema muss stimmen; Verweise auf entfernte Folien/Elemente sind nur Hinweise.
+    if (existsSync(path.join(STUDIO_ROOT, 'decks', name, 'annotations.json'))) {
+      const notes = await readAnnotations(name)
+      if (!notes.ok) {
+        failed = true
+        console.error(`✗ decks/${name}/annotations.json`)
+        for (const i of notes.issues) console.error(`    ${i.path || '(Datei)'}: ${i.message}`)
+      } else {
+        const open = notes.annotations.items.filter((a) => a.status === 'open').length
+        console.log(`  ✓ annotations.json  ·  ${notes.annotations.items.length} Anmerkungen, ${open} offen`)
+        for (const a of notes.annotations.items) {
+          const slide = a.slide ? result.deck.slides.find((s) => s.id === a.slide) : undefined
+          if (a.slide && !slide) console.log(`    ! ${a.id}: Folie „${a.slide}“ gibt es nicht mehr`)
+          else if (slide && a.target.type === 'element' && !findElement(result.deck, slide, a.target.element)) {
+            console.log(`    ! ${a.id}: Element „${a.target.element}“ gibt es auf Folie „${a.slide}“ nicht mehr`)
+          }
+        }
+      }
+    }
   } else {
     failed = true
     console.error(`✗ decks/${name}`)

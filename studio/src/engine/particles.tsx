@@ -26,7 +26,7 @@ export function particleDefaults(el: ParticlesElement) {
 }
 
 /**
- * Partikel-Element. Zeit läuft im Editor und in der Präsentation, sonst Standbild.
+ * Partikel-Element. Zeit läuft in der Ansicht und in der Präsentation, sonst Standbild.
  * Form (`--form` 0–1) setzen Builds/Bewegungen als CSS-Variable – hier wird sie pro Bild gelesen.
  */
 export function ParticlesView({ el, mode, deckName }: { el: ParticlesElement; mode: RenderMode; deckName: string }) {

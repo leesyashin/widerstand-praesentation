@@ -1,8 +1,9 @@
 # Studio erweitern
 
 Studio ist so gebaut, dass neue Gestaltung fast immer **Daten** ist (JSON in `templates/`) und nur selten Code.
-Diese Seite beschreibt alle Erweiterungspunkte – vom einfachsten zum aufwendigsten. Nach jeder Änderung:
-`npm run validate` (prüft Brand-Kit, Themes, Layouts, Bausteine, Vorlagen und Decks) und vor dem Commit `npm run check`.
+Diese Seite beschreibt alle Erweiterungspunkte – vom einfachsten zum aufwendigsten. Erweitert wird in Dateien und Code
+(Claude Code), nicht in der App – die App zeigt nur an. Nach jeder Änderung: `npm run validate` (prüft Brand-Kit, Themes,
+Layouts, Bausteine, Vorlagen und Decks) und vor dem Commit `npm run check` (enthält `audit`, auch für alle Deck-Vorlagen).
 
 | Was | Wo | Format | Code nötig? |
 |---|---|---|---|
@@ -11,10 +12,12 @@ Diese Seite beschreibt alle Erweiterungspunkte – vom einfachsten zum aufwendig
 | Folien-Layout | `templates/layouts/<name>.json` | `src/schema/layout.ts` | nein |
 | Animierter Baustein | `templates/blocks/<name>.json` | `src/schema/block.ts` | nein |
 | Deck-Vorlage | `templates/decks/<name>.json` | `src/schema/deck.ts` | nein |
-| Eigene Komponente | `custom/<Name>.tsx` | React + Zod | ja, klein |
+| Eigene Komponente (global) | `custom/<Name>.tsx` | React + Zod | ja, klein |
+| Deck-Komponente (nur ein Deck) | `decks/<deck>/components/<Name>.tsx` | React + Zod | ja, klein |
+| Freie HTML-Folie | `decks/<deck>/assets/<datei>.html` + Element `html` | eigenständiges HTML | nein |
 | Neuer Elementtyp, Build, Übergang, Effekt | `src/schema/`, `src/engine/` | – | ja |
 
-Alle Vorlagen-Dateien beginnen mit `"$schema"` (Pfad zum JSON-Schema in `src/schema/`), dann prüft der Editor schon
+Alle Vorlagen-Dateien beginnen mit `"$schema"` (Pfad zum JSON-Schema in `src/schema/`), dann prüft der Editor (VS Code o. Ä.) schon
 beim Tippen. `name` muss dem Dateinamen entsprechen (kebab-case). Vorlagen dürfen nur Dateien aus dem Brand-Kit
 nutzen (`brand/…`), weil sie in neue Decks kopiert werden.
 
@@ -43,13 +46,15 @@ optional eine eigene Palette.
   das Theme bestimmt die Werte. `light`/`ink` sind die Kontrastfläche und ihre Schrift – in hellen Themes also dunkel.
 - `textStyles` überschreibt einzelne Werte der Standard-Skala (`src/engine/brand.ts`). Ein Deck kann sie mit
   `textStyles` noch einmal überschreiben.
-- Theme-Wechsel im Editor (Folie-Tab → Deck → Theme) setzt Hintergrund/Effekte aller Folien neu, die aus einem
-  Layout stammen oder noch den Hintergrund einer Fläche des alten Themes haben.
+- Das Theme eines Decks steht in `deck.theme` (`npm run new -- <name> --theme <theme>`). Es gibt keinen Theme-Wechsel per Knopf mehr:
+  Folien, die ihren `background`/`effects` aus einem Layout kopiert haben, ändern sich beim Umstellen von `deck.theme` nicht von
+  selbst – beim Wechsel Hintergrund und Effekte der Folien selbst anpassen.
+- Ein Theme ist eine Vorlage unter mehreren: Ein Deck darf sich per `deck.colors` und `textStyles` völlig frei gestalten (`STYLE.md`).
 
 ## Palette
 
-Paletten sind fertige Farbsätze, die ein Deck unabhängig vom Theme übernehmen kann (Editor: Folie → Deck → Palette).
-Das Deck bekommt dann eine Kopie der Werte in `deck.colors` – sie überschreiben Brand-Kit und Theme-Farben.
+Paletten sind fertige Farbsätze, die ein Deck unabhängig vom Theme übernehmen kann. Claude kopiert die Werte in `deck.colors`
+des Decks – sie überschreiben Brand-Kit und Theme-Farben.
 
 - **Regel:** Neue Paletten nie direkt aufnehmen. Erst Vorschläge als echte Folien rendern (Beispiel-Deck je Palette mit
   `colors`, Titel mit Licht-Verlauf, Inhalt, Chart) und Vincent zeigen – in `templates/palettes.json` kommen nur die,
@@ -61,7 +66,7 @@ Das Deck bekommt dann eine Kopie der Werte in `deck.colors` – sie überschreib
 
 ## Folien-Layout
 
-Startpunkt für neue Folien (Editor: „Neue Folie“). Elemente wie im Deck, Koordinaten für `width`×`height`
+Startpunkt für neue Folien (Claude setzt `"layout": "<name>"` und übernimmt Elemente und Koordinaten). Elemente wie im Deck, Koordinaten für `width`×`height`
 (meist 1920×1080, für andere Formate wird skaliert).
 
 - Farben als Tokens, Texte über `style` – dann passt das Layout zu jedem Theme.
@@ -72,7 +77,7 @@ Startpunkt für neue Folien (Editor: „Neue Folie“). Elemente wie im Deck, Ko
 
 ## Animierter Baustein
 
-Eine fertige Bewegung zum Einfügen (Editor: „Baustein“, mit Vorschau beim Darüberfahren).
+Eine fertige Bewegung, die Claude in ein Deck übernimmt (Elemente kopieren, IDs eindeutig halten).
 
 ```json
 {
@@ -97,13 +102,22 @@ Eine fertige Bewegung zum Einfügen (Editor: „Baustein“, mit Vorschau beim D
 
 ## Deck-Vorlage
 
-Ein komplettes, gültiges Deck mit `description` (Editor: Startseite → „Neues Deck“). Beim Anlegen wird es kopiert
-und bekommt den neuen Titel. Am besten aus Layouts zusammensetzen (`"layout"` an jeder Folie lassen – dann
-funktioniert später auch der Theme-Wechsel) und mit `npm run shots` prüfen, indem man ein Deck daraus anlegt.
+Ein komplettes, gültiges Deck mit `description`. `npm run new -- <name> --template <vorlage>` kopiert es und setzt den neuen
+Titel. Am besten aus Layouts zusammensetzen (`"layout"` an jeder Folie lassen) und prüfen: Deck daraus anlegen, dann
+`npm run audit -- <deck>` und `npm run shots -- <deck> --sheet`. `npm run audit` ohne Deck prüft auch alle Vorlagen.
+
+## Freie Folien: html, Deck-Komponente oder Schema
+
+Zuerst fragen, ob das Schema es kann – das ist immer der beste Weg (läuft überall, Export, Audit). Sonst:
+
+- **`html`-Element** für eine fertige, eigenständige HTML-Seite (alte Präsentation, Spielerei, Embed): Datei nach
+  `decks/<deck>/assets/`, Element `{ "type": "html", "src": "assets/x.html", "interactive": true, "frame": … }`. Die Datei muss in sich
+  geschlossen sein (keine relativen Unterressourcen). Wirkt gehostet sofort. Weiter per Bedienleiste, Tastatur oder
+  `parent.postMessage({ studio: 'next' }, '*')`. Der Audit sieht nicht in den Rahmen.
+- **Komponente** für etwas, das zur Engine gehört (Zugriff auf Größe, `mode`, Zeit): global in `custom/`, wenn mehrere Decks sie
+  brauchen, sonst im Deck unter `decks/<deck>/components/`. Gehostet sichtbar erst nach dem nächsten Vercel-Build.
 
 ## Eigene Komponente
-
-Wenn das Schema etwas wirklich nicht abdeckt (z. B. ein Filmstreifen, eine Karte, ein Spezial-Chart):
 
 ```tsx
 // custom/FilmStrip.tsx
@@ -119,7 +133,8 @@ export default function FilmStrip({ props, width, height, mode, assetUrl }: Cust
 ```
 
 Im Deck: `{ "type": "custom", "component": "FilmStrip", "props": { … }, "frame": { … } }`. `props` werden mit
-`schema` geprüft (Fehler erscheinen als Platzhalter auf der Folie), im Editor als JSON bearbeitet.
+`schema` geprüft (Fehler erscheinen als Platzhalter auf der Folie, `audit` meldet sie als `missing-file`). Liegt dieselbe
+Datei unter `decks/<deck>/components/`, gilt sie nur in diesem Deck und hat Vorrang vor einer globalen gleichen Namens.
 `mode` ist `view` | `thumb` | `present` | `render` – in `thumb`/`render` nichts Teures oder Endloses starten.
 Bewährt sich eine Komponente, wird sie ein fester Elementtyp (nächster Abschnitt).
 
@@ -127,11 +142,12 @@ Bewährt sich eine Komponente, wird sie ein fester Elementtyp (nächster Abschni
 
 | Erweiterung | Schritte |
 |---|---|
-| Elementtyp | Zod-Schema in `src/schema/deck.ts` (in `Element` aufnehmen) → Darstellung in `ElementBody` (`src/engine/SlideView.tsx`) → Felder im Inspector (`src/editor/Inspector.tsx`), ggf. `newElement` in `src/editor/model.ts` |
-| Build-Preset | `BuildPreset` in `deck.ts` → `PRESET_DURATION`, `hiddenVars`/`addIn` in `src/engine/timeline.ts` → Liste `PRESETS` im Inspector |
-| Übergang | `TransitionType` in `deck.ts` → Umsetzung in `src/engine/transitions.ts` (Overlays/Masken statt Screenshots) → `TRANSITIONS` im Inspector |
-| Effekt | `Effect` in `deck.ts` → `EffectView` in `SlideView.tsx` (WebGL-Shader in `src/engine/gl/shaders.ts`) → Inspector (EffectsGroup) |
+| Elementtyp | Zod-Schema in `src/schema/deck.ts` (in `Element` aufnehmen) → Darstellung in `ElementBody` (`src/engine/SlideView.tsx`); `elementSnippet`/`TYPE_LABEL` in `src/view/locate.ts` ergänzen (Text für `inspect`/`notes`); ggf. `server/pptx.ts` |
+| Build-Preset | `BuildPreset` in `deck.ts` → `PRESET_DURATION`, `hiddenVars`/`addIn` in `src/engine/timeline.ts` |
+| Übergang | `TransitionType` in `deck.ts` → Umsetzung in `src/engine/transitions.ts` (Overlays/Masken statt Screenshots) |
+| Effekt | `Effect` in `deck.ts` → `EffectView` in `SlideView.tsx` (WebGL-Shader in `src/engine/gl/shaders.ts`) |
+| Audit-Prüfung | `AuditCheck` in `deck.ts` (damit `auditIgnore` sie kennt) → Messung in `server/audit.ts` (Schwellen stehen oben in der Datei) |
 
-Danach `npm run schema` (JSON-Schemas neu erzeugen), `npm run check`, ein Beispiel in `decks/willkommen` und
-`npm run shots`. Schema-Änderungen rückwärtskompatibel halten (neue Felder optional); `version` nur bei Brüchen
+Danach `npm run schema` (JSON-Schemas neu erzeugen), `npm run check`, ein Beispiel in `decks/willkommen` oder `decks/motion-demo` und
+`npm run shots -- <deck> --sheet`. Schema-Änderungen rückwärtskompatibel halten (neue Felder optional); `version` nur bei Brüchen
 erhöhen. Die Regeln für Claude (`CLAUDE.md`) und den Skill `/deck` (`../.claude/skills/deck/SKILL.md`) ergänzen.

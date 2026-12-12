@@ -7,7 +7,7 @@ import type { RenderMode } from './SlideView'
 
 /**
  * Lottie-Animation (After Effects / Bodymovin).
- * Editor/Präsentation: spielt beim Erscheinen – mit Einblend-Build erst, wenn der Build startet.
+ * Ansicht/Präsentation: spielt beim Erscheinen – mit Einblend-Build erst, wenn der Build startet.
  * Vorschau/Screenshot: steht auf `posterFrame` (Standard: letzter Frame).
  */
 export function LottieView({ el, url, mode }: { el: LottieElement; url: string; mode: RenderMode }) {

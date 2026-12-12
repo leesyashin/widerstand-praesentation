@@ -1,0 +1,28 @@
+{
+  "$schema": "../../src/schema/deck.schema.json",
+  "version": 1,
+  "title": "Widerstand der evangelischen Kirche 1939–1942",
+  "description": "Referat Evangelische Religion (Marianna, Mia, Johanna, Theo): Kriegsdienstverweigerer, Zwangssterilisation und „Euthanasie“, kirchliche Kindergärten und Schulen, Homosexuelle in Lobetal. Die frühere eigenständige HTML-Präsentation, unverändert übernommen.",
+  "meta": {
+    "category": "archiv",
+    "tags": ["Referat", "Evangelische Religion", "Geschichte", "HTML"],
+    "description": "Alte HTML-Präsentation (eigene Bedienung: Pfeiltasten, P = Präsentieren, N = Notizen)."
+  },
+  "format": { "preset": "16:9", "width": 1920, "height": 1080 },
+  "slides": [
+    {
+      "id": "praesentation",
+      "elements": [
+        {
+          "id": "seite",
+          "name": "Widerstand 1939–1942 (HTML)",
+          "type": "html",
+          "src": "assets/index.html",
+          "interactive": true,
+          "frame": { "x": 0, "y": 0, "w": 1920, "h": 1080 }
+        }
+      ],
+      "notes": "Die ganze Präsentation läuft im Rahmen mit eigener Bedienung (Pfeiltasten oder Tippen/Wischen, P = Präsentieren, N = Notizen, O = Übersicht). Mit der Bedienleiste unten geht es zur nächsten Studio-Folie – hier gibt es nur diese eine."
+    }
+  ]
+}

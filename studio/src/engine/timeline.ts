@@ -59,7 +59,7 @@ export type BuildItem = {
 export type MotionItem = {
   element: Element
   motion: Motion
-  /** Index in `element.motion` (für den Editor). */
+  /** Index in `element.motion` (für Hilfsmittel wie die Zeitleiste). */
   index: number
   /** Start relativ zum Beginn des Schritts, in Sekunden. */
   start: number

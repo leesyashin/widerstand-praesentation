@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
 import { STUDIO_ROOT } from '../server/decks'
+import { AnnotationFile } from '../src/schema/annotations'
 import { Block } from '../src/schema/block'
 import { Brand } from '../src/schema/brand'
 import { Deck } from '../src/schema/deck'
@@ -16,6 +17,7 @@ const targets = [
   { file: 'src/schema/theme.schema.json', schema: Theme, title: 'Studio Theme' },
   { file: 'src/schema/layout.schema.json', schema: Layout, title: 'Studio Layout' },
   { file: 'src/schema/block.schema.json', schema: Block, title: 'Studio Baustein' },
+  { file: 'src/schema/annotations.schema.json', schema: AnnotationFile, title: 'Studio Anmerkungen' },
   { file: 'src/schema/palette.schema.json', schema: PaletteLibrary, title: 'Studio Paletten' },
 ]
 

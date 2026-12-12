@@ -14,7 +14,7 @@ const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1).replace('.', '
 const firstIssue = (issues: Issue[] | undefined, status: number) =>
   issues?.[0] ? `${issues[0].path ? issues[0].path + ': ' : ''}${issues[0].message}` : `Fehler ${status}`
 
-/** „Teilen“ im Editor: Web-Player bauen (published/<deck>/) und PowerPoint herunterladen. */
+/** „Teilen“ in der Deck-Ansicht (nur lokal): Web-Player bauen (published/<deck>/) und PowerPoint herunterladen. */
 export function ShareMenu({ name, disabled }: { name: string; disabled?: boolean }) {
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
@@ -89,7 +89,7 @@ export function ShareMenu({ name, disabled }: { name: string; disabled?: boolean
       {open && (
         <div className="share__menu material" role="menu">
           {CLOUD && (
-            <p className="share__hint">Web-Player und PowerPoint baut der Mac (npm run dev) – unterwegs fehlt dafür der Rechner.</p>
+            <p className="share__hint">Web-Player und PowerPoint entstehen am Rechner (npm run publish, npm run pptx – oder Claude bauen lassen).</p>
           )}
           <button className="share__item" role="menuitem" disabled={busy || CLOUD} onClick={() => void publish()}>
             <strong>Web-Player bauen</strong>
@@ -97,7 +97,7 @@ export function ShareMenu({ name, disabled }: { name: string; disabled?: boolean
           </button>
           <button className="share__item" role="menuitem" disabled={busy || CLOUD} onClick={() => void pptx()}>
             <strong>PowerPoint (.pptx)</strong>
-            <span>Text, Bilder, Formen und Notizen bleiben bearbeitbar, Effekte als Bild.</span>
+            <span>Text, Bilder, Formen und Notizen sind in PowerPoint bearbeitbar, Effekte als Bild.</span>
           </button>
           {status.kind !== 'idle' && (
             <div className={`share__status share__status--${status.kind}`} role="status">

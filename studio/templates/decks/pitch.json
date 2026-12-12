@@ -19,7 +19,7 @@
         "colors": [
           "brand.background",
           "brand.accent2",
-          "brand.accent",
+          "brand.textMuted",
           "brand.surface"
         ],
         "animate": true

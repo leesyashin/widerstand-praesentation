@@ -42,7 +42,7 @@ export function resolveDeck(deck: Deck): Deck {
   return { ...deck, slides: deck.slides.map((s) => resolveSlide(deck, s)) }
 }
 
-/** Ein Master als Folie dargestellt (zum Bearbeiten und für Vorschaubilder). */
+/** Ein Master als Folie dargestellt (für Vorschaubilder). */
 export function masterAsSlide(master: Master): Slide {
   return { id: master.id, background: master.background, effects: master.effects, elements: master.elements }
 }

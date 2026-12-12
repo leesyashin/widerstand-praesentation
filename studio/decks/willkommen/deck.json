@@ -2,6 +2,7 @@
   "$schema": "../../src/schema/deck.schema.json",
   "version": 1,
   "title": "Willkommen in Studio",
+  "meta": { "category": "demo", "tags": ["Einführung"] },
   "format": { "preset": "16:9", "width": 1920, "height": 1080 },
   "theme": "silber",
   "intensity": 0.3,
@@ -9,10 +10,10 @@
     {
       "id": "intro",
       "layout": "titel",
-      "background": { "type": "meshGradient", "colors": ["brand.background", "brand.accent2", "brand.accent", "brand.surface"], "animate": true },
+      "background": { "type": "meshGradient", "colors": ["brand.background", "brand.accent2", "brand.textMuted", "brand.surface"], "animate": true },
       "effects": [{ "type": "grain", "amount": 0.1 }, { "type": "vignette", "amount": 0.3 }],
       "elements": [
-        { "id": "kicker", "type": "text", "style": "label", "content": "Studio · Phase 1", "align": "center",
+        { "id": "kicker", "type": "text", "style": "label", "content": "Studio", "align": "center",
           "frame": { "x": 160, "y": 380, "w": 1600, "h": 40 },
           "build": { "in": { "preset": "fade", "duration": 700 }, "trigger": "afterPrevious" } },
         { "id": "headline", "match": "headline", "type": "text", "style": "display", "content": "Licht. Bewegung.\nGeschichte.", "align": "center",
@@ -40,15 +41,15 @@
           "frame": { "x": 220, "y": 460, "w": 64, "h": 64 }, "build": { "in": { "preset": "drawLine", "duration": 900 }, "trigger": "withPrevious" } },
         { "id": "karte-1-titel", "type": "text", "style": "heading", "content": "Claude",
           "frame": { "x": 220, "y": 560, "w": 380, "h": 80 }, "build": { "in": { "preset": "rise" }, "trigger": "withPrevious" } },
-        { "id": "karte-1-text", "type": "text", "style": "body", "color": "brand.textMuted", "content": "Schreibt und ändert die deck.json direkt.",
+        { "id": "karte-1-text", "type": "text", "style": "body", "color": "brand.textMuted", "content": "Baut Decks in Dateien und prüft sie selbst.",
           "frame": { "x": 220, "y": 660, "w": 380, "h": 160 }, "build": { "in": { "preset": "rise" }, "trigger": "withPrevious" } },
         { "id": "karte-2", "type": "shape", "shape": "rect", "fill": "brand.surface", "radius": 28,
           "frame": { "x": 710, "y": 400, "w": 500, "h": 480 }, "build": { "in": { "preset": "rise", "delay": 120 }, "trigger": "withPrevious" } },
-        { "id": "karte-2-icon", "type": "icon", "icon": "mouse-pointer-2", "color": "brand.accent", "strokeWidth": 1.25,
+        { "id": "karte-2-icon", "type": "icon", "icon": "message-square", "color": "brand.accent", "strokeWidth": 1.25,
           "frame": { "x": 770, "y": 460, "w": 64, "h": 64 }, "build": { "in": { "preset": "drawLine", "duration": 900 }, "trigger": "withPrevious" } },
-        { "id": "karte-2-titel", "type": "text", "style": "heading", "content": "Editor",
+        { "id": "karte-2-titel", "type": "text", "style": "heading", "content": "Du merkst an",
           "frame": { "x": 770, "y": 560, "w": 380, "h": 80 }, "build": { "in": { "preset": "rise" }, "trigger": "withPrevious" } },
-        { "id": "karte-2-text", "type": "text", "style": "body", "color": "brand.textMuted", "content": "Du bearbeitest visuell – gespeichert wird in dieselbe Datei.",
+        { "id": "karte-2-text", "type": "text", "style": "body", "color": "brand.textMuted", "content": "Du siehst an, tippst Stellen an und schreibst, was anders sein soll.",
           "frame": { "x": 770, "y": 660, "w": 380, "h": 160 }, "build": { "in": { "preset": "rise" }, "trigger": "withPrevious" } },
         { "id": "karte-3", "type": "shape", "shape": "rect", "fill": "brand.surface", "radius": 28,
           "frame": { "x": 1260, "y": 400, "w": 500, "h": 480 }, "build": { "in": { "preset": "rise", "delay": 120 }, "trigger": "withPrevious" } },
@@ -59,7 +60,7 @@
         { "id": "karte-3-text", "type": "text", "style": "body", "color": "brand.textMuted", "content": "Präsentiert live – mit **Motion** und Effekten.",
           "frame": { "x": 1320, "y": 660, "w": 380, "h": 160 }, "build": { "in": { "preset": "rise" }, "trigger": "withPrevious" } }
       ],
-      "notes": "Die Headline ist per Magic Move von Folie 1 gekommen. Ein Klick baut die drei Karten auf."
+      "notes": "Die Headline ist per Magic Move von Folie 1 gekommen. Ein Klick baut die drei Karten auf: Claude baut, du merkst an, die Bühne gehört dir."
     },
     {
       "id": "statement",
@@ -127,10 +128,10 @@
         { "id": "logo", "name": "Logo", "type": "icon", "icon": "brand/logo-mono.svg", "color": "brand.ink",
           "frame": { "x": 843, "y": 340, "w": 234, "h": 60 },
           "build": { "in": { "preset": "blurRise" }, "trigger": "afterPrevious" } },
-        { "id": "danke", "type": "text", "style": "title", "color": "brand.ink", "align": "center", "content": "Bereit für Phase 2.",
+        { "id": "danke", "type": "text", "style": "title", "color": "brand.ink", "align": "center", "content": "Sag Claude, was anders soll.",
           "frame": { "x": 160, "y": 480, "w": 1600, "h": 130 },
           "build": { "in": { "preset": "blurRise" }, "trigger": "afterPrevious" } },
-        { "id": "hinweis", "type": "text", "style": "subtitle", "align": "center", "content": "Ändere diese Datei – die App aktualisiert sich sofort.",
+        { "id": "hinweis", "type": "text", "style": "subtitle", "color": "brand.accent2", "align": "center", "content": "Deine Anmerkungen arbeitet Claude ab – die App zeigt es sofort.",
           "frame": { "x": 160, "y": 630, "w": 1600, "h": 70 },
           "build": { "in": { "preset": "fade" }, "trigger": "afterPrevious" } }
       ]

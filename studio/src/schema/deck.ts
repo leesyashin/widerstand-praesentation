@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * Deck-Format v1 – die eine Wahrheit für Editor, Präsentation und Claude.
+ * Deck-Format v1 – die eine Wahrheit für Ansicht, Präsentation und Claude.
  * Alle Objekte sind strikt: unbekannte Felder (z. B. Tippfehler) sind ein Fehler.
  * Maße sind logische Pixel im Koordinatensystem von `format` (z. B. 1920×1080).
  * Zeiten sind Millisekunden.
@@ -225,6 +225,9 @@ const generativeFields = {
   animate: z.boolean().optional(),
 }
 
+/** Prüfungen von `npm run audit` – für `auditIgnore` am Element. */
+export const AuditCheck = z.enum(['overflow', 'outside', 'overlap', 'small-text', 'contrast', 'missing-file'])
+
 const elementBase = {
   id,
   /** Gleicher `match` auf zwei aufeinanderfolgenden Folien → Magic Move. */
@@ -239,13 +242,18 @@ const elementBase = {
   tilt: z.strictObject({ x: z.number().min(-60).max(60).optional(), y: z.number().min(-60).max(60).optional() }).optional(),
   locked: z.boolean().optional(),
   hidden: z.boolean().optional(),
-  /** Gruppe: Elemente mit gleichem `group` werden im Editor gemeinsam ausgewählt und bewegt. */
+  /** Gruppe: Elemente mit gleichem `group` sind rein organisatorisch zusammengehörig. */
   group: id.optional(),
   build: Build.optional(),
   /** Freie Bewegungen auf der Zeitleiste (zusätzlich zu `build`). */
   motion: z.array(Motion).optional(),
   /** Shader-Looks auf dem Element: Verzerrung, Farbversatz, Glitch. */
   looks: z.array(Look).optional(),
+  /**
+   * Bewusste Ausnahmen für `npm run audit`: Prüfungen, die für dieses Element nichts melden sollen
+   * (z. B. ein Text, der absichtlich über den Rand läuft: `["outside"]`).
+   */
+  auditIgnore: z.array(AuditCheck).optional(),
 }
 
 export const TextStyle = z.enum(['display', 'title', 'heading', 'subtitle', 'body', 'caption', 'label'])
@@ -417,12 +425,32 @@ export const LottieElement = z.strictObject({
 export const CustomElement = z.strictObject({
   ...elementBase,
   type: z.literal('custom'),
-  /** Name einer Komponente in studio/custom/, z. B. "FilmStrip". */
+  /** Name einer Komponente aus decks/<deck>/components/ (Vorrang) oder studio/custom/, z. B. "FilmStrip". */
   component: z.string().regex(/^[A-Z][A-Za-z0-9]*$/, 'PascalCase, z. B. "FilmStrip"'),
   props: z.record(z.string(), z.unknown()).optional(),
 })
 
+/**
+ * Eigenständige HTML-Datei im Rahmen (iframe, sandbox: Skripte erlaubt, kein Zugriff auf die App) – für freie Folien
+ * und alte HTML-Präsentationen. Die Datei sollte in sich geschlossen sein (CSS, Skripte, Bilder, Schriften eingebettet
+ * oder als data:-URL), dann läuft sie überall gleich: lokal, im Web-Player und in der gehosteten App.
+ * Standard: nur Anzeige (keine Zeigerereignisse, die Folie bleibt klick- und wischbar). Mit `interactive: true`
+ * bedient man die Seite im Rahmen; weiter geht es dann über die Bedienleiste der Präsentation, die Tastatur
+ * (solange der Fokus nicht im Rahmen liegt) oder eine Nachricht der Seite: `parent.postMessage({ studio: 'next' }, '*')`
+ * (`'prev'` für zurück).
+ */
+export const HtmlElement = z.strictObject({
+  ...elementBase,
+  type: z.literal('html'),
+  /** HTML-Datei im Deck, z. B. "assets/intro.html". */
+  src: z
+    .string()
+    .regex(/^assets\/[^\s]+\.html?$/i, 'HTML-Datei im Deck-Ordner, z. B. "assets/intro.html"'),
+  interactive: z.boolean().optional(),
+})
+
 export const Element = z.discriminatedUnion('type', [
+  HtmlElement,
   PathElement,
   ParticlesElement,
   GenerativeElement,
@@ -610,6 +638,15 @@ export const PaletteColors = z.record(
   z.string().regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/, 'Hex-Farbe, z. B. #f4f2ed'),
 )
 
+/** Angaben für die Sammlung (Startseite): Gruppieren und Suchen. */
+export const DeckMeta = z.strictObject({
+  category: z.enum(['schule', 'kunde', 'portfolio', 'archiv', 'demo']).optional(),
+  tags: z.array(z.string().min(1)).optional(),
+  /** Datum des Decks, z. B. 2026-12-12. */
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Datum als JJJJ-MM-TT').optional(),
+  description: z.string().optional(),
+})
+
 export const Deck = z
   .strictObject({
     $schema: z.string().optional(),
@@ -617,6 +654,8 @@ export const Deck = z
     title: z.string().min(1),
     /** Kurzbeschreibung – für Vorlagen und die Deck-Übersicht. */
     description: z.string().optional(),
+    /** Einordnung in der Sammlung: Kategorie, Tags, Datum. */
+    meta: DeckMeta.optional(),
     format: Format,
     theme: z.string().optional(),
     /** Eigene Palette des Decks (aus templates/palettes.json übernommen) – überschreibt Brand-Kit und Theme-Farben. */
@@ -655,6 +694,7 @@ export const Deck = z
   })
 
 export type Deck = z.infer<typeof Deck>
+export type DeckMeta = z.infer<typeof DeckMeta>
 export type Slide = z.infer<typeof Slide>
 export type Motion = z.infer<typeof Motion>
 export type MotionProps = z.infer<typeof MotionProps>
@@ -667,6 +707,8 @@ export type ImageElement = z.infer<typeof ImageElement>
 export type VideoElement = z.infer<typeof VideoElement>
 export type ShapeElement = z.infer<typeof ShapeElement>
 export type IconElement = z.infer<typeof IconElement>
+export type HtmlElement = z.infer<typeof HtmlElement>
+export type AuditCheck = z.infer<typeof AuditCheck>
 export type CustomElement = z.infer<typeof CustomElement>
 export type ChartElement = z.infer<typeof ChartElement>
 export type PathElement = z.infer<typeof PathElement>

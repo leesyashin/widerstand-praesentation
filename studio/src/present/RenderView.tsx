@@ -36,6 +36,14 @@ function RenderSlide({ deck, name, slideId, step }: { deck: Deck; name: string; 
     const last = tl.steps.length - 1
     tl.seek(step === undefined ? last : Math.min(step, last))
     document.body.dataset.steps = String(tl.steps.length)
+    // Für Filmstreifen (npm run shots -- --frames): einen Schritt auf eine Zeit (Sekunden ab Schrittbeginn) einstellen.
+    ;(window as unknown as { __studioRender?: unknown }).__studioRender = {
+      durations: tl.steps.map((s) => s.duration),
+      scrub: (stepIndex: number, seconds: number) => {
+        tl.seek(stepIndex - 1)
+        tl.timeline.time((tl.starts[stepIndex] ?? 0) + seconds, false)
+      },
+    }
     const media = [...root.querySelectorAll('img')].map((img) => img.decode().catch(() => {}))
     // Lottie lädt asynchron, WebGL zeichnet im nächsten Frame – beides abwarten (höchstens 4 s).
     const lottieReady = async () => {
@@ -44,8 +52,16 @@ function RenderSlide({ deck, name, slideId, step }: { deck: Deck; name: string; 
         await new Promise((r) => setTimeout(r, 50))
       }
     }
+    // HTML-Seiten (iframe) laden asynchron und starten eigene Abläufe – laden abwarten, dann kurz setzen lassen.
+    const htmlReady = async () => {
+      const frames = [...root.querySelectorAll<HTMLIFrameElement>('iframe.el-html')]
+      if (!frames.length) return
+      const until = performance.now() + 8000
+      while (performance.now() < until && frames.some((f) => !f.dataset.loaded)) await new Promise((r) => setTimeout(r, 50))
+      await new Promise((r) => setTimeout(r, 700))
+    }
     const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-    void Promise.all([document.fonts.ready, ...media, lottieReady()])
+    void Promise.all([document.fonts.ready, ...media, lottieReady(), htmlReady()])
       .then(frames)
       .then(() => {
         if (!cancelled) document.body.dataset.ready = '1'

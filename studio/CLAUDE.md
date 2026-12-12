@@ -1,252 +1,247 @@
 # Studio – Regeln für Claude
 
-Studio ist Vincents eigene Präsentations-App (Web, Vite + React + TypeScript) mit Fokus auf Motion & Grafik im Apple-Stil.
-Gesamtplan und Phasen: `PLAN.md`. Gestaltungsregeln: `STYLE.md` – **vor jedem Deck lesen**.
+## Was Studio ist
+
+Studio ist Vincents Sammlung aller Präsentationen und die Werkstatt, in der **Claude** sie baut (Vite + React + TypeScript,
+Motion & Grafik). Es gibt keinen Editor.
+
+- **Claude** baut und ändert Decks über Dateien und Kommandozeile, sieht sie über Screenshots an und prüft sie automatisch.
+- **Vincent** sieht Decks an (iPad/iPhone über die gehostete Version, am Rechner über `npm run dev`), präsentiert und
+  macht Anmerkungen. Mehr nicht – kein Verschieben, kein Text-Bearbeiten. Anmerkungen arbeitest du auf Zuruf ab.
+- Decks: Schule/Uni, Kunden & Pitches, Portfolio, Archiv (alte HTML-Präsentationen). Jedes Deck ist gestalterisch frei.
+
+Weiterführend: `STYLE.md` (Gestaltung – **vor jedem neuen Deck lesen**), `EXTENDING.md` (Themes, Layouts, Bausteine,
+Engine erweitern), `UMBAU.md` (Umbau zu Studio 2), `PLAN.md` (Gesamtplan, Editor-Teil überholt), `README.md` (für Vincent).
 
 ## Befehle (im Ordner `studio/`)
 
 | Befehl | Zweck |
 |---|---|
-| `npm run dev` | App starten (http://localhost:5173). Änderungen an Decks erscheinen live. |
-| `npm run validate` | Brand-Kit, Themes, Layouts und alle Decks prüfen. `npm run validate -- <name>` für ein Deck. |
-| `npm run shots -- <name>` | Jede Folie als PNG nach `shots/<name>/` (Endzustand). Mit `--steps` auch den Stand nach jedem Klick. |
+| `npm run new -- <name> [--template <vorlage>] [--title "…"] [--category schule\|kunde\|portfolio\|archiv\|demo] [--theme <theme>]` | Deck anlegen. Ohne `--template`: eine Titelfolie (Theme per `--theme`, Standard `silber`). Mit Vorlage (`portfolio`, `angebot`, `pitch`, `vortrag`) gilt deren Theme. |
+| `npm run inspect -- <deck> [--slide <id>]` | Text-Gliederung: Folien, Elemente mit Rahmen und Textanfang, Klick-Schritte, Übergänge, offene Anmerkungen. Mit `--slide` eine Folie ausführlich. **Vor jeder Änderung** statt die ganze JSON zu lesen. |
+| `npm run validate [-- <deck>]` | Schema, Dateien, Brand-Tokens von Decks, Brand-Kit, Themes, Layouts, Bausteinen, Vorlagen. |
+| `npm run audit [-- <deck> [--slide <id>]] [--hints-off]` | Automatische Sichtprüfung im Browser (siehe „Audit“). Ohne Deck: alle Decks und Vorlagen. Fehler → Exit-Code 1. |
+| `npm run shots -- <deck>` | Jede Folie als PNG nach `shots/<deck>/` (Endzustand). |
+| `… --steps` | zusätzlich der Stand nach jedem Klick (`<nr>-<folie>-klick-<n>.png`, `n` = Klicks; 0 = nach dem automatischen Ablauf). |
+| `… --slide <id>` | nur diese Folie. |
+| `… --sheet` | Kontaktbogen: alle Folien nummeriert in einem Bild (`_sheet.png`, ab 13 Folien `_sheet-<n>.png`). Mit `--slide` nur diese. |
+| `… --slide <id> --frames <n> [--step <k>]` | Filmstreifen: `n` (2–24) Bilder über die Dauer eines Schritts (`k`: 0 = beim Betreten, 1… = Klick; Standard: erster Schritt mit Dauer). |
+| `… --notes` | nur Folien mit offenen Anmerkungen, Markierungen eingezeichnet (Nummer wie in `npm run notes`). Mit `--sheet` im Kontaktbogen. |
+| `npm run notes [-- <deck>]` | Ohne Deck: Übersicht aller Decks mit offenen Anmerkungen. Mit Deck: offene Anmerkungen mit Kontext. `--all` auch erledigte, `--json` Rohdaten. |
+| `npm run notes -- <deck> --done <id> "<Antwort>"` | Anmerkung abhaken (Status `done`, `reply`, `doneAt`). |
+| `npm run pdf -- <deck> [--steps]` | PDF nach `exports/<deck>.pdf`, eine Seite pro Folie (Endzustand); `--steps` eine Seite pro Klick-Schritt. Text im PDF ist Bild. |
+| `npm run pptx -- <deck>` | PowerPoint nach `exports/<deck>.pptx` (Text/Bilder/Formen/Notizen nativ, Effekte als Bild, keine Animationen). |
+| `npm run publish -- <deck> [--preview]` | Eigenständiger Web-Player nach `published/<deck>/` (mit Animationen). |
 | `npm run schema` | JSON-Schemas neu erzeugen – **nach jeder Änderung in `src/schema/*.ts`**. |
-| `npm run check` | Alles: Schema aktuell, Typen, Lint, Decks. Muss vor jedem Commit grün sein. |
-| `npm run publish -- <name>` | Web-Player nach `published/<name>/` (eigenständig, mit Animationen). `--preview` zum Ansehen. |
-| `npm run build:cloud` | Gehostete App (Vercel) nach `dist/` – speichert über die GitHub-API, siehe „Studio unterwegs“. |
-| `npm run pptx -- <name>` | PowerPoint nach `exports/<name>.pptx` (Text/Bilder/Formen/Notizen nativ, Effekte als Bild). |
+| `npm run check` | Schema aktuell, Typen, Lint, `validate`, `audit`. Muss vor jedem Commit grün sein. |
+| `npm run dev` / `dev:remote` | App starten (http://localhost:5173; `dev:remote` auch im WLAN). Änderungen an Decks erscheinen live. |
+| `npm run build:cloud` | Gehostete App (Vercel) nach `dist/`. |
 
-## Präsentationen bauen und ändern
+Screenshots, Audit, PDF und PowerPoint brauchen Chromium (in Cloud-Sessions vorinstalliert – dort nichts installieren; am eigenen Rechner einmalig `npx playwright install chromium`) und starten den
+Dev-Server selbst – `npm run dev` muss dafür nicht laufen. `shots/`, `exports/` und `published/` sind nicht im Git.
 
-- Ein Deck = ein Ordner `decks/<name>/` mit `deck.json` und `assets/`. `<name>` in kebab-case.
-- Das Format ist in `src/schema/deck.ts` definiert (Zod, strikt). Die erste Zeile jeder `deck.json`:
-  `"$schema": "../../src/schema/deck.schema.json"`.
-- Koordinaten sind **logische Pixel** des Formats: 16:9 = 1920×1080, 4:3 = 1440×1080.
-- Farben **immer als Brand-Token** (`"brand.accent"`, `"brand.text"` …) aus `brand/brand.json`.
-  Feste Hex-Werte nur, wenn es bewusst eine Ausnahme ist.
-- Text: `style` aus der Typo-Skala (`display`, `title`, `heading`, `subtitle`, `body`, `caption`, `label`).
-  `fontSize` usw. nur überschreiben, wenn nötig. Inline: `**fett**`, `*kursiv*`, `***beides***`, `\n`.
-- IDs (Folien, Elemente) in kebab-case, sprechend (`headline`, `karte-1-text`), pro Ebene eindeutig.
-- Magic Move: gleicher `match`-Wert auf zwei aufeinanderfolgenden Folien. Reihenfolge der `elements` = Ebenen
-  (erstes Element ganz hinten).
-- Assets über `assets/…` (Deck-Ordner) oder `brand/…` (Brand-Kit, z. B. `brand/logo.svg`).
-  Große Videos: nur optimierte Web-Versionen (< 100 MB).
-- Brand-Kit steht fest (Silbergelatine, Bricolage Grotesque + DM Sans, Sucher-Logo, Seide, Licht-Verlauf) –
-  Details und Logo-Regeln in `STYLE.md`. Schriften liegen lokal in `brand/fonts/` (OFL-Lizenz daneben).
-- Eigene Komponenten (`"type": "custom"`) nur, wenn das Schema es wirklich nicht abdeckt (siehe unten).
+## Arbeitsablauf (jedes Deck, jede Änderung)
 
-**Nach jeder Änderung an einem Deck:** `npm run validate -- <name>`, dann `npm run shots -- <name>` und die Bilder
-ansehen – auf Überlappungen, Lesbarkeit, Abstände und Ränder achten. Bei Animationen `--steps` nutzen.
+1. **Anlegen:** `npm run new -- <name> …` (Name kebab-case) – oder bestehendes Deck wählen. Neu bauen: Skill `/deck`.
+2. **Ansehen:** `npm run inspect -- <name>` (und `--slide <id>`), bevor du `deck.json` änderst.
+3. **Ändern** in `decks/<name>/deck.json` (Format unten).
+4. `npm run validate -- <name>` → Fehler beheben.
+5. `npm run audit -- <name>` → Fehler beheben, Hinweise prüfen.
+6. **Bilder ansehen:** `npm run shots -- <name> --sheet` (Überblick), dann einzelne Folien (`--slide <id>`), bei
+   Builds `--steps`, bei Bewegung `--frames <n>`. Auf Überlappungen, Lesbarkeit, Abstände, Ränder, Markup-Zeichen achten.
+   **Das Ansehen ersetzt der Audit nicht.**
+7. Erst dann: `npm run check`, committen.
 
-## Stand (Phase 0–5)
+## Anmerkungen abarbeiten
 
-- Fertig: alle Elementtypen inkl. Charts und Lottie, Builds, Übergänge inkl. Magic Move v2, Kamerafahrt und Light Leak,
-  WebGL-Effekte (Licht-Verlauf, Filmkorn, Licht-Sweep), Glas, 3D-Neigung, Parallax/Schweben, Deck-Intensität,
-  Präsentationsmodus mit Referentenansicht, Probe-Modus und Handy-Fernbedienung, eigene Komponenten.
-- Editor: Mehrfachauswahl, Hilfslinien & Einrasten, Drehen, Ebenen (Gruppen, Sperren, Ausblenden), Mini-Toolbar,
-  Master-Folien, Deck-Textstile, Folienübersicht, Raum-Ansicht, Medien-Bibliothek mit Import, eigene Schriften,
-  Build-Reihenfolge per Drag & Drop, Bausteine einfügen, Theme wechseln.
-- Bibliothek (Phase 5): 4 Themes (`silber`, `kino`, `sachlich`, `papier`), 16 Layouts, 6 animierte Bausteine,
-  4 Deck-Vorlagen (`portfolio`, `angebot`, `pitch`, `vortrag`); neue Decks über die Startseite („Neues Deck“).
-- **Phase 8 „Animations-Paradies“** (Plan in `PLAN.md`): 8a–8c fertig – freie Bewegungen, Kurven, Pfade,
-  Szenen, Zeitleiste, kinetische Typo, Formwandel, Text auf Pfad, Daten-Magic-Move, Partikel, generative Muster,
-  Shader-Looks, Physik (siehe unten). 8d (3D) und 8e (Bühne) folgen. Motion-Charakter laut Vincent: *alles erlaubt* (Motion-Stufen in `STYLE.md`) –
-  für Schule/Uni (iPad am Beamer) aber leichtgewichtig bauen.
+Auslöser: Vincent sagt „arbeite die Anmerkungen ab“ (oder nennt ein Deck).
 
-## Master-Folien, Textstile, Gruppen
+1. `git pull` zuerst – Anmerkungen vom Gerät kommen als Commits auf den Branch.
+2. `npm run notes` (Übersicht), dann `npm run notes -- <deck>`.
+3. `npm run shots -- <deck> --notes` und die Bilder ansehen: Markierungen zeigen, was Vincent meint.
+4. Ändern wie im Arbeitsablauf (inspect → ändern → validate → audit → Bilder ansehen).
+5. Abhaken: `npm run notes -- <deck> --done <id> "<kurze Antwort für Vincent>"` – Du-Form, sagt, was geändert wurde
+   („Titel kleiner gesetzt, Abstand zur Karte vergrößert.“).
+6. Committen (`annotations.json` und Deck zusammen).
 
-- `masters`: `[{ id, name?, background?, effects?, elements }]` auf Deck-Ebene; eine Folie nutzt einen per
-  `"master": "<id>"`. Master-Elemente liegen hinter den Folien-Elementen (gesperrt, ohne Builds, bleiben bei Magic Move
-  stehen). Hintergrund/Effekte des Masters gelten, solange die Folie keine eigenen hat – für wiederkehrende Elemente
-  (Logo, Seitenzahl-Linie, Kapitelmarke) also Master statt Kopien auf jeder Folie.
-- `textStyles` auf Deck-Ebene überschreibt die Typo-Skala des Themes für das ganze Deck, z. B.
-  `"textStyles": { "title": { "size": 112, "weight": 700 } }` (Felder: `font`, `size`, `weight`, `lineHeight`,
-  `letterSpacing`, `color`, `uppercase`). Lieber hier ändern als `fontSize` an vielen Texten.
-- `group`: gleicher Schlüssel an mehreren Elementen = Gruppe (im Editor gemeinsam ausgewählt/bewegt). Rein
-  organisatorisch – Rendering und Ebenen-Reihenfolge bleiben unverändert.
+Regeln: Immer mit der **`id`** arbeiten, nie mit der Nummer (die ist nur die Position in der Datei und verschiebt sich).
+**Vincents Anmerkungstexte nie verändern oder löschen.** Unklares oder Unmögliches **offen lassen** und Vincent
+nachfragen. Zielt eine Anmerkung auf ein Element, das nicht mehr existiert, steht das in `notes`/`audit` – dann
+nachsehen, ob sie noch gilt. `annotations.json` nicht von Hand anlegen oder umbauen; nur über `notes --done`.
 
-## Neues Deck aus einem Briefing
+## Speicherung eines Decks
 
-Dafür gibt es den Projekt-Skill **`/deck`** (`../.claude/skills/deck/SKILL.md`) – er beschreibt den ganzen Ablauf.
-Kurz:
+```
+decks/<name>/
+  deck.json          Folien (Zod-Schema `src/schema/deck.ts`) + `meta`
+  annotations.json   Vincents Anmerkungen + Claudes Antworten (`src/schema/annotations.ts`; entsteht in der App)
+  rehearsal.json     Probe-Zeiten (entsteht beim Proben – nicht von Hand anlegen)
+  assets/            Medien, freie HTML-Folien (assets/*.html)
+  components/*.tsx   Deck-Komponenten (nur für dieses Deck)
+```
 
-1. `STYLE.md` lesen. Passende Vorlage aus `templates/decks/` wählen (`portfolio`/kino, `angebot`/sachlich,
-   `pitch`/silber, `vortrag`/papier) und nach `decks/<name>/deck.json` kopieren – oder Folien selbst aus
-   `templates/layouts/` ableiten (Elemente und Koordinaten übernehmen, `"layout": "<name>"` setzen, Hintergrund/Effekte
-   der Fläche aus dem Theme: `title`, `content`, `light`).
-2. Gliederung: eine Idee pro Folie, Titel – Kapitel – Inhalt – Abschluss. Besondere Momente mit Bausteinen aus
-   `templates/blocks/` (`intro`, `kapitel-trenner`, `abspann`, `logo-reveal`, `counter`, `galerie`).
-3. Builds und Übergänge nach STYLE.md setzen, dann validieren und Screenshots prüfen.
+- Erste Zeile der `deck.json`: `"$schema": "../../src/schema/deck.schema.json"`.
+- `meta`: `{ category?: schule | kunde | portfolio | archiv | demo, tags?: string[], date?: "JJJJ-MM-TT", description?: string }`
+  – für Gruppierung und Suche in der Sammlung. `npm run new` setzt `date` und `category`.
+- Annotation: `{ id, slide?, target: pin {x,y} | element {element} | slide | deck, text, createdAt, status: open|done, reply?, doneAt? }`.
+  Pin-Koordinaten in logischen Pixeln. Master-Elemente heißen in Anmerkungen `master--<id>`.
+- Die gehostete App darf **nur `annotations.json` und `rehearsal.json`** schreiben (`allowed()` in `api/studio.ts`), nie
+  Decks, Brand-Kit oder Medien. Alles andere schreibt Claude und committet es.
 
-## Themes und Paletten
+## Deck bauen: Format-Regeln
 
-- Ein Theme kann mit `colors` Brand-Tokens für seine Decks umstellen (z. B. `papier`: helles `background`, dunkles
-  `text`; `light`/`ink` sind dort die dunkle Kontrastfläche). Deshalb Farben in Decks und Vorlagen **immer als Token**
-  und Logos als Icon `brand/logo-mono.svg` mit `"color": "brand.text"` – dann passt alles in jedem Theme.
-- Paletten unabhängig vom Theme: `deck.colors` (Hex je Token) überschreibt Brand-Kit und Theme; fertige Sätze in
-  `templates/palettes.json`. **Neue Paletten Vincent immer erst als gerenderte Beispiele zeigen** – aufgenommen wird nur,
-  was er auswählt (siehe `EXTENDING.md`).
-- `*kursiv*`/`**fett**`/`***beides***` gelten nur innerhalb einer Zeile: über `\n` hinweg jede Zeile einzeln markieren.
-  Parser: `src/engine/markup.ts` (Folie, Editor und PowerPoint nutzen denselben).
-- Wie man Themes, Layouts, Bausteine, Vorlagen, Komponenten und Engine-Features ergänzt: `EXTENDING.md`.
+- Koordinaten sind **logische Pixel**: 16:9 = 1920×1080, 4:3 = 1440×1080.
+- Farben als **Token** (`"brand.accent"`, `"brand.text"` …); feste Hex-Werte nur bewusst. Eigene Farbwelt eines Decks:
+  `deck.colors` (Hex je Token, überschreibt Brand-Kit und Theme; fertige Sätze in `templates/palettes.json`).
+  **Neue Paletten Vincent immer erst als gerenderte Beispiele zeigen** (siehe `EXTENDING.md`).
+- Text: `style` aus der Typo-Skala (`display`, `title`, `heading`, `subtitle`, `body`, `caption`, `label`); `fontSize` nur
+  überschreiben, wenn nötig – besser deckweit `textStyles` (Felder `font`, `size`, `weight`, `lineHeight`, `letterSpacing`,
+  `color`, `uppercase`). Inline `**fett**`, `*kursiv*`, `***beides***` gelten nur **innerhalb einer Zeile** (bei `\n` jede
+  Zeile einzeln markieren). Parser: `src/engine/markup.ts`.
+- IDs (Folien, Elemente) kebab-case, sprechend, pro Ebene eindeutig. Reihenfolge der `elements` = Ebenen (erstes ganz hinten).
+- Assets: `assets/…` (Deck) oder `brand/…` (Brand-Kit). Videos < 100 MB, optimierte Web-Versionen. Datei-URLs im Code immer
+  über `assetUrl()`. Fehlt ein Bild: `brand/platzhalter.svg` und in den Notizen vermerken.
+- `masters`: `[{ id, name?, background?, effects?, elements }]` auf Deck-Ebene, Folie nutzt `"master": "<id>"`. Master-Elemente
+  liegen hinter den Folienelementen (gesperrt, ohne Builds). Für Wiederkehrendes (Logo, Linie, Kapitelmarke) statt Kopien.
+- `group`: gleicher Schlüssel an mehreren Elementen – rein organisatorisch, ohne Wirkung auf Rendering.
+- Themes können Brand-Tokens umstellen (`papier`: hell). Logos deshalb als Icon `brand/logo-mono.svg` mit `"color": "brand.text"`.
+- Gestaltung ist **pro Deck frei**: Das Brand-Kit (Silbergelatine, Bricolage Grotesque + DM Sans, Sucher-Logo) ist eine Vorlage
+  unter mehreren, vor allem für Kundendecks – kein Pflichtlook. Hinweise für freie Looks: `STYLE.md`.
+- Aus Vorlage: `npm run new -- … --template`, Layouts aus `templates/layouts/` (`"layout": "<name>"`), Bausteine aus
+  `templates/blocks/` (`intro`, `kapitel-trenner`, `abspann`, `logo-reveal`, `counter`, `galerie`).
+
+## Freie Folien
+
+| Wann | Weg |
+|---|---|
+| Fertige HTML-Seite, alte Präsentation, eigenständiges Stück | Element **`html`**: `{ "type": "html", "src": "assets/x.html", "interactive"?: true, "frame": … }` |
+| Eigene Grafik/Logik mit React, GSAP, Canvas, die zur Engine gehört | **Deck-Komponente** `decks/<name>/components/<Name>.tsx` + Element `custom` |
+| Alles, was das Schema kann | normales Element im Schema – immer vorziehen |
+
+- `html`: iframe (sandbox). Die Datei muss **in sich geschlossen** sein (CSS, Skripte, Bilder, Schriften eingebettet oder `data:`-URL) –
+  **keine relativen Unterressourcen**, sie werden gehostet nicht gefunden. Läuft gehostet sofort (Service Worker `public/sw.js`,
+  ohne neuen Build). Standard nur Anzeige (Folie bleibt klick- und wischbar); `interactive: true` bedient die Seite im Rahmen;
+  weiter geht es über die Bedienleiste, die Tastatur (solange der Fokus nicht im Rahmen liegt) oder
+  `parent.postMessage({ studio: 'next' }, '*')` (`'prev'` = zurück). Altes: ein Deck mit einer Folie und einem
+  formatfüllenden `html`-Element (Beispiel `decks/widerstand`; die Root-`index.html` dafür kopieren, nie ändern).
+- Deck-Komponenten: wie `custom/<Name>.tsx`; `default` (React-Komponente mit `CustomProps<P>` aus `src/engine/customTypes.ts`), optional
+  `schema` (Zod für `props`; Fehler erscheinen als Platzhalter, der Audit meldet sie) und `meta`. Größe über `width`/`height`,
+  Dateien über `assetUrl("assets/…")`, `mode`: `view` | `thumb` | `present` | `render` – in `thumb`/`render` nichts Endloses starten.
+  Deck-Komponenten haben Vorrang vor globalen gleichen Namens (`custom/`). Sie werden zur Bauzeit eingesammelt: **gehostet erscheinen
+  sie erst nach dem nächsten Vercel-Build** (also nach Push/Merge). Beispiel: `decks/motion-demo/components/`, global `custom/FilmStrip.tsx`.
+
+## Audit (`npm run audit`, Teil von `check`)
+
+Misst jede Folie im **Endzustand** im echten Layout (Schwellen in `server/audit.ts`). Fehler lassen `check` scheitern, Hinweise nicht.
+
+| Art (`auditIgnore`) | Prüfung | Schwelle |
+|---|---|---|
+| `overflow` | Text läuft über seinen Rahmen (echte Textausdehnung) | Fehler ab 6 px drüber |
+| `outside` | Element ragt aus der Folie | ganz draußen: Fehler; teilweise (> 2 px): Text Fehler, sonst Hinweis |
+| `overlap` | Textelemente überlappen | Fehler ab ≥ 6×6 px und ≥ 10 % des kleineren Textes |
+| `small-text` | zu kleine Schrift | < 18 px Fehler, < 22 px Hinweis |
+| `contrast` | Text gegen das gezeichnete Bild dahinter | < 3:1 Fehler; < 4,5:1 Hinweis (nur Schrift < 32 px) |
+| `missing-file` | Bild/Video lädt nicht, Platzhalter statt Inhalt (z. B. fehlerhafte Komponente), fehlende Datei | Fehler |
+
+Dazu Hinweise auf Anmerkungen, deren Folie oder Element es nicht mehr gibt. **Bewusste Ausnahme** am Element:
+`"auditIgnore": ["overflow", …]` – nur mit Grund.
+
+**Grenzen:** Geprüft wird nur der Endzustand (Zwischenbilder, Animationen, Elemente mit Ausblendung `build.out` und gedrehte
+Texte nicht auf Überlappung/Überlauf). Der Inhalt von `html`-Elementen (iframe) wird nicht angesehen. Gleiche Farben, schlechter Aufbau,
+Bildkomposition, Hierarchie, Ton: **sieht nur das Auge.** Der Audit ersetzt das Ansehen der Bilder nicht.
 
 ## Builds und Übergänge (wie die Engine sie liest)
 
 - Reihenfolge der Builds = Reihenfolge der `elements` (oder `build.order`). Ausblendungen kommen nach allen Einblendungen.
-- `trigger`: `click` startet einen neuen Klick-Schritt. `withPrevious` startet gleichzeitig mit dem vorigen Build,
-  `afterPrevious` direkt nach dessen Ende. Builds vor dem ersten `click` laufen **automatisch** beim Betreten der Folie.
-- Presets: `fade`, `rise`, `blurRise` (Signature „Seide“), `scaleIn`, `maskReveal` (mit `direction`),
-  `wordByWord`, `lineByLine`, `charByChar`, `typewriter`, `scramble`, `assemble` (nur Text), `drawLine` (Linien, Pfeile, Lucide-Icons), `countUp` (erste Zahl im Text,
-  deutsche Schreibweise „1.250“), `kenBurns` (Bilder; lang – nicht mit `afterPrevious` dahinter verketten).
-- `transition` gilt für den Übergang **zu** dieser Folie: `blurDissolve`, `dissolve`, `magicMove`, `push`, `zoom`,
-  `maskReveal`, `whipPan`, `camera`, `lightLeak`, `glitch`.
-- Magic Move: Elemente mit gleichem `match` auf beiden Folien fließen ineinander (Text richtet sich an der sichtbaren
-  Textkante aus, skaliert nach Schriftgröße). Ihr eigener Einblend-Build wird dabei übersprungen.
-- Icons: Lucide-Namen in kebab-case (`camera`, `aperture`, `film`, `sparkles` … siehe lucide.dev/icons).
-- Magic Move v2: gleichartige Formen, Icons und Bilder mit gleicher Datei verwandeln sich direkt (Position, Größe,
-  Drehung, Farbe, Rundung) – ideal, um z. B. eine Linie zu einer Karte werden zu lassen.
-- `camera`: Die Kamera fliegt zwischen den `world`-Positionen (x/y in logischen Pixeln, `z` = Tiefe, `rotate`, `scale`).
-  Ohne `world` liegen die Folien auf einer Linie (Abstand 1,25 Folienbreiten). Elemente mit `depth` erzeugen dabei Parallax.
-- `lightLeak`: WebGL-Licht in der Akzentfarbe flutet über den Schnitt – Kapitelwechsel, sparsam.
+- `trigger`: `click` startet einen neuen Klick-Schritt; `withPrevious` gleichzeitig mit dem vorigen, `afterPrevious` direkt nach
+  dessen Ende. Builds vor dem ersten `click` laufen **automatisch** beim Betreten der Folie.
+- Presets: `fade`, `rise`, `blurRise` (Signature „Seide“), `scaleIn`, `maskReveal` (mit `direction`), `wordByWord`, `lineByLine`,
+  `charByChar`, `typewriter`, `scramble`, `assemble` (nur Text), `drawLine` (Linien, Pfeile, Lucide-Icons), `countUp` (erste Zahl
+  im Text, „1.250“), `kenBurns` (Bilder; lang – nicht mit `afterPrevious` dahinter verketten), `grow` (Charts).
+- `transition` gilt für den Übergang **zu** dieser Folie: `blurDissolve`, `dissolve`, `magicMove`, `push`, `zoom`, `maskReveal`,
+  `whipPan`, `camera`, `lightLeak`, `glitch`.
+- Magic Move: Elemente mit gleichem `match` auf aufeinanderfolgenden Folien fließen ineinander (Text richtet sich an der sichtbaren
+  Textkante aus). Gleichartige Formen, Icons, Bilder (gleiche Datei) verwandeln sich direkt (Position, Größe, Drehung, Farbe, Rundung).
+  Der eigene Einblend-Build wird übersprungen.
+- Icons: Lucide-Namen in kebab-case (`camera`, `aperture`, `film` …).
+- `camera`: Kamera fliegt zwischen den `world`-Positionen (x/y logische Pixel, `z` Tiefe, `rotate`, `scale`); ohne `world` liegen
+  Folien auf einer Linie (1,25 Folienbreiten Abstand). Elemente mit `depth` erzeugen Parallax. `lightLeak`: Licht in Akzentfarbe, sparsam.
 
-## Freie Bewegung & Szenen (Phase 8a)
+## Freie Bewegung & Szenen
 
-- `motion` an jedem Element: Liste von Spuren, zusätzlich zu `build` (Builds bewegen `.el-anim`, Bewegungen die Hülle
-  `.el-motion` darin – beides lässt sich kombinieren). Beispiel-Deck: `decks/motion-demo`.
-- Felder: `step` (0 = automatisch beim Betreten, 1 = erster Klick …; fehlende Klicks entstehen dadurch), `at` (Start in ms
-  im Schritt), `duration` (ms, Standard 800), `ease`, und **eins von**: `from`/`to`, `keys` (≥ 2 Zustände, optional `t`
-  0–1 und `ease` pro Abschnitt) oder `path` (SVG-Pfad in Folien-Koordinaten, die Element-Mitte folgt; `orient: true` dreht
-  mit). `repeat` (−1 = endlos, läuft neben den Klicks weiter), `yoyo`, `repeatDelay`.
-- Eigenschaften (Abweichung von der Ruhe-Position `frame`): `x`, `y`, `z`, `scale`, `scaleX`, `scaleY`, `rotate`,
-  `rotateX`, `rotateY` (3D, Perspektive automatisch), `skewX`, `skewY`, `opacity`, `blur` (px), `color` (Text/Icon/Chart),
-  `fill` (Form). Nur `from` = „hereinkommen“ (endet in der Ruhe-Position); nur `to` = „hinbewegen“ (bleibt dort).
-- **Frame = Ruhe-Position**, und der Editor zeigt sie so. Bewegungen deshalb möglichst so bauen, dass sie in der
-  Ruhe-Position enden (`from` statt `to`), dann stimmen Editor, Vorschaubilder und PowerPoint mit dem Endzustand überein.
-- Kurven (`ease`): `smooth`, `spring`, `spring(0.4)` (Nachschwingen 0–0.95), `bounce`, `elastic`, `back`, `linear`, `in`,
-  `out`, `inOut`, `cubic-bezier(x1,y1,x2,y2)`, `wiggle(n)` (zittert n-mal und kehrt zurück – mit `to: { rotate: 12 }`),
-  `steps(n)`.
-- **Szene**: `slide.scene = { loop?, duration? }` – die Folie läuft von selbst durch wie ein Film: Builds laufen nach
-  Zeit (Klick-Auslöser werden zu „danach“), `step` der Bewegungen zählt nicht, `at` ist ab Folienbeginn. Ein Klick geht
-  zur nächsten Folie. `loop` wiederholt die ganze Szene.
-- Editor: Zeitleiste unter der Folie (Balken ziehen = Start, rechte Kante = Dauer), Inspector → Animation → „Bewegung“
-  (Klick, Start, Dauer, Kurve, Wiederholung), Folie → „Ablauf“ (Szene an/aus, Schleife). Engine: `src/engine/motion.ts`,
-  Schritte in `computeSteps` (`timeline.ts`).
+- `motion` an jedem Element: Liste von Spuren, zusätzlich zu `build`. Beispiel-Deck: `decks/motion-demo`.
+- Felder: `step` (0 = automatisch beim Betreten, 1 = erster Klick …), `at` (Start in ms im Schritt), `duration` (ms, Standard 800), `ease`,
+  und **eins von** `from`/`to`, `keys` (≥ 2 Zustände, optional `t` 0–1, `ease` je Abschnitt) oder `path` (SVG-Pfad in Folienkoordinaten,
+  `orient: true` dreht mit). `repeat` (−1 = endlos, läuft neben den Klicks), `yoyo`, `repeatDelay`.
+- Eigenschaften (Abweichung von der Ruhe-Position `frame`): `x`, `y`, `z`, `scale`, `scaleX`, `scaleY`, `rotate`, `rotateX`, `rotateY`,
+  `skewX`, `skewY`, `opacity`, `blur` (px), `color`, `fill`. Nur `from` = hereinkommen (endet in der Ruhe-Position); nur `to` = hinbewegen.
+- **Frame = Ruhe-Position.** Bewegungen möglichst mit `from` bauen, sodass sie dort enden – dann stimmen Vorschaubilder (`shots`, Sammlung),
+  PDF und PowerPoint mit dem Endzustand überein. Endlos-Bewegungen zeigt `--frames` stehend.
+- Kurven: `smooth`, `spring`, `spring(0.4)` (Nachschwingen 0–0.95), `bounce`, `elastic`, `back`, `linear`, `in`, `out`, `inOut`,
+  `cubic-bezier(x1,y1,x2,y2)`, `wiggle(n)`, `steps(n)`.
+- **Szene**: `slide.scene = { loop?, duration? }` – die Folie läuft von selbst wie ein Film: Builds nach Zeit (Klick-Auslöser werden „danach“),
+  `step` zählt nicht, `at` ab Folienbeginn. Ein Klick geht zur nächsten Folie. Engine: `src/engine/motion.ts`, `computeSteps` in `timeline.ts`.
 
-## Kinetische Typo, Pfade, Daten (Phase 8b)
+## Kinetische Typo, Pfade, Daten
 
-- Text-Builds: `charByChar` (Buchstabe für Buchstabe, mit `direction`), `typewriter` (Schreibmaschine), `scramble`
-  (Zeichen wirbeln zum Wort), `assemble` (fliegt aus Einzelteilen zusammen – als `out` zerfällt der Text). Gehen auch
-  als Ausblendung (`out`).
-- Freie Bewegung für Textteile: `split: "char" | "word" | "line"` + `stagger` (ms, Standard 40) + `staggerFrom`
-  (`start`/`end`/`center`/`random`) – jedes Teil bekommt die Bewegung versetzt, z. B. eine Welle:
+- Text-Builds `charByChar` (mit `direction`), `typewriter`, `scramble`, `assemble` (als `out` zerfällt der Text).
+- `split: "char" | "word" | "line"` + `stagger` (ms, Standard 40) + `staggerFrom` (`start`/`end`/`center`/`random`) an einer Bewegung, z. B. Welle:
   `{ "step": 1, "split": "char", "stagger": 45, "duration": 700, "repeat": -1, "yoyo": true, "to": { "y": -28 } }`.
-  Buchstaben liegen als `.c` in Wörtern `.w` (Wörter brechen nie mitten im Wort um).
-- Element `path`: freie Vektorform. `d` = SVG-Pfad im `viewBox` (Standard: Rahmengröße), `stroke { color, width }`,
-  `fill`, `lineCap`. Zeichnet sich mit Build `drawLine`. Formwandel per Bewegung `to: { d: "…" }` (auch in `keys`)
-  oder per Magic Move zwischen zwei `path` mit gleichem `match` – **beide Formen im selben viewBox** zeichnen.
-  `text: { content, style?, fontSize?, color?, offset? (0–100 %), anchor? }` setzt Text auf den Pfad; ohne `stroke`
-  bleibt der Pfad unsichtbar. Bewegung `textOffset` lässt den Text den Pfad entlanglaufen.
-- `draw` (0–1) in Bewegungen zeichnet Konturen von Pfaden, Linien und Icons an/ab (z. B. `from: { draw: 0 }`).
-- Daten-Magic-Move: zwei `chart` gleicher Art mit gleichem `match` auf aufeinanderfolgenden Folien (Übergang
-  `magicMove`) – Balken wachsen/schrumpfen, Linien und Flächen verformen sich, Ringsegmente wandern, Werte zählen von
-  alt nach neu. Gleiche Anzahl Datenpunkte wirkt am besten; neue Balken wachsen aus der Grundlinie.
+- Element `path`: `d` (SVG-Pfad im `viewBox`, Standard Rahmengröße), `stroke { color, width }`, `fill`, `lineCap`; Build `drawLine`. Formwandel per
+  Bewegung `to: { d }` oder Magic Move zwischen zwei `path` mit gleichem `match` (**gleicher viewBox**). `text: { content, style?, fontSize?, color?,
+  offset? (0–100 %), anchor? }` setzt Text auf den Pfad; Bewegung `textOffset` lässt ihn laufen. `draw` (0–1) zeichnet Konturen an/ab.
+- Daten-Magic-Move: zwei `chart` gleicher Art mit gleichem `match` auf aufeinanderfolgenden Folien (Übergang `magicMove`); gleiche Punktezahl wirkt am besten.
+- `chart`: `bar` | `line` | `donut`, `data` = `[{ label, value, color? }]`, `unit`, `max`, `showValues`, `showLabels`; Build `grow`.
+- `lottie`: `src` (Bodymovin-JSON in `assets/`), `loop`, `speed`, `posterFrame`; mit Einblend-Build startet es erst mit dem Build (Videos ebenso).
 
-## Partikel, Generativ, Shader-Looks, Physik (Phase 8c)
+## Partikel, Generativ, Looks, Physik, Effekte
 
-- Element `particles` (WebGL, Bahnen auf der Grafikkarte berechnet – spulbar, auch am iPad flüssig): `preset` `dust`,
-  `snow`, `sparks`, `bokeh`, `confetti`, `stars` oder `shape` (setzt sich zu `shape.text` mit `shape.style` oder einem
-  Bild `shape.src` zusammen). Optional `count`, `size` (px), `speed`, `colors` (Tokens), `opacity`, `form` (Start 0–1).
-  Build `assemble` = Teilchen fügen sich zur Form, als `out` zerfallen sie; Bewegung `form` (0–1) steuert das frei.
-  Rahmen = Bereich der Partikel (für Staub/Schnee über die ganze Folie: 0, 0, 1920, 1080).
-- Generative Muster (WebGL): Hintergrund `{ "type": "generative", "pattern": … }` oder Element `generative`
-  (mit `radius`). `pattern`: `flow` (Strömung), `noise` (Wolken), `waves` (Höhenlinien), `grid` (Perspektiv-Gitter),
-  `rings`, `plasma`; `colors` (erste = Grund), `speed`, `scale` (0 groß … 1 fein), `intensity`, `animate`.
-- Shader-Looks (SVG-Filter auf echtem HTML): auf der Folie als `effects` `distort` / `chromatic` / `glitch`
-  (`amount`, `speed`, bei distort `scale`), am Element als `looks: [{ type, amount, speed?, scale? }]`.
-  Übergang `glitch` (Streifen + Farbversatz). Looks kosten auf dem iPad Leistung – für Schule/Uni sparsam.
-- Physik: Bewegung mit `physics` `{ gravity?, bounce?, friction?, velocity? { x, y }, spin?, floor?, walls?, collide? }`
-  – das Element fällt aus seiner `from`-Lage (x/y/rotate), prallt an Boden (Standard Folienunterkante) und Rändern ab
-  und stößt alle Physik-Elemente desselben Schritts an (als Kreise). Vorab berechnet → jedes Mal gleich; Standarddauer
-  3 s. Ruhe-Position `frame` = wo es ungefähr liegen bleiben soll (z. B. auf dem Boden).
+- `particles` (WebGL): `preset` `dust`, `snow`, `sparks`, `bokeh`, `confetti`, `stars`, `shape` (`shape.text` mit `shape.style` oder Bild `shape.src`);
+  optional `count`, `size`, `speed`, `colors` (Tokens), `opacity`, `form` (0–1). Build `assemble` setzt zusammen, als `out` zerfällt es. Rahmen = Bereich.
+- Generativ (WebGL): Hintergrund `{ "type": "generative", "pattern": … }` oder Element `generative` (`radius`). `pattern`: `flow`, `noise`, `waves`, `grid`,
+  `rings`, `plasma`; `colors` (erste = Grund), `speed`, `scale`, `intensity`, `animate`.
+- Shader-Looks: Folie `effects` `distort`/`chromatic`/`glitch` (`amount`, `speed`, `scale`), Element `looks: [{ type, amount, speed?, scale? }]`. Kosten iPad-Leistung.
+- Physik: Bewegung mit `physics` `{ gravity?, bounce?, friction?, velocity?, spin?, floor?, walls?, collide? }` – fällt aus der `from`-Lage, vorab berechnet,
+  Standarddauer 3 s; `frame` = wo es ungefähr liegen bleibt.
+- Hintergrund `meshGradient` = Licht-Verlauf (Tokens, erste = Grund, `animate`). `effects`: `grain`, `vignette`, `letterbox`, `lightSweep`, `float`
+  (Elemente mit `depth`), `colorLook`; Stärken 0–1, skaliert mit `intensity` des Decks (0.3 = Standard).
+- Formen: `glass` (0–1) = Milchglas, nur über Bildern/Verläufen. Jedes Element: `depth` (−10…10), `tilt { x, y }` in Grad.
+- Motion-Charakter: *alles erlaubt* (Stufen in `STYLE.md`); für Schule/Uni (iPad am Beamer) leichtgewichtig.
 
-## Grafik & Effekte
+## Code-Aufbau
 
-- Hintergrund `meshGradient` = Licht-Verlauf (WebGL, mit `animate` lebendig). Farben als Tokens, erste = Grundfarbe.
-- `effects`: `grain` (Filmkorn), `vignette`, `letterbox`, `lightSweep` (Lichtstreifen alle ~8 s), `float`
-  (Elemente mit `depth` schweben gegeneinander), `colorLook`. Stärken 0–1, skaliert mit `intensity` des Decks
-  (0.3 = Standard = Werte wie angegeben, 0 ≈ halb, 1 ≈ doppelt).
-- Formen: `glass` (0–1) macht Rechteck/Ellipse zu Milchglas; die Füllung tönt nur. Wirkt nur über Bildern/Verläufen.
-- Jedes Element: `depth` (−10…10, hinten…vorne), `tilt` `{ x, y }` in Grad für räumliche Neigung.
-- `chart`: `chart` = `bar` | `line` | `donut`, `data` = `[{ label, value, color? }]`, optional `unit`, `max`,
-  `showValues`, `showLabels`. Mit Build `grow` wachsen Balken, Linien zeichnen sich, Ringe füllen sich.
-- `lottie`: `src` = Bodymovin-JSON in `assets/`, `loop`, `speed`, `posterFrame`. Mit Einblend-Build startet die
-  Animation erst mit dem Build; Videos verhalten sich genauso.
+- `src/schema/` – Format (gemeinsam für App, Server, Skripte). Schema-Änderungen rückwärtskompatibel, `version` nur bei Brüchen; danach `npm run schema`.
+- `src/engine/` – Rendering (`SlideView`), Builds (`timeline.ts`), Bewegung, Übergänge, Master (`masters.ts`), Komponenten-Registry (`custom.tsx`).
+- `src/view/` – Deck-Ansicht `#/deck/<name>` (Folie, Folienleiste, Builds durchklicken), Anmerkungen (`AnnotationLayer`, `Composer`, `NotesPanel`,
+  `annotationStore`), Teilen-Menü, Hilfen für Zuordnung (`locate.ts`, auch von `notes`/`inspect`/`shots`/`audit` genutzt).
+- `src/present/` – Präsentation, Referentenansicht (`#/presenter/<deck>`), Handy-Fernbedienung (`#/remote/<deck>`), Probe-Modus, `RenderView`
+  (`#/render/…`, nackte Folie für Screenshots/Audit/PDF/PowerPoint). `src/app/` – Routing, Sammlung. `src/ui/` – App-Designsystem.
+- `src/api/` – Zugriff der App auf Daten: lokal über `/api` des Dev-Servers, gehostet (`src/api/cloud/`) über die GitHub-API.
+- `server/` – Dev-Server-Plugin und Dienste der Werkzeuge: `decks.ts`, `annotations.ts`, `audit.ts`, `sheets.ts`, `cli.ts`, `publish.ts`, `pptx.ts`,
+  `showPlugin.ts` (Show-Kanal für Referent/Handy). `scripts/` – die `npm run`-Werkzeuge. `api/studio.ts` – Vercel-Funktion.
+- `templates/` – Themes, Layouts, Bausteine, Deck-Vorlagen, Paletten (`EXTENDING.md`). `custom/` – globale Komponenten. `brand/` – Brand-Kit. `public/sw.js` – Service Worker (Medien gehostet).
+- UI-Texte Deutsch, Du-Form. Die alte Präsentation im Repo-Root (`../index.html`) **nicht anfassen**.
 
+## Präsentieren, Proben
 
+- Publikumsfenster (`Present.tsx`) sendet seinen Stand über `src/present/sync.ts`, Referentenansicht und Handy senden Befehle; der Dev-Server verteilt
+  alles (`npm run dev:remote` für Geräte im WLAN). Gehostet gibt es keine Fernbedienung über das Internet.
+- Probe-Zeiten: `decks/<deck>/rehearsal.json` (`src/schema/rehearsal.ts`, `targetMinutes` = geplante Dauer).
 
-## Eigene Komponenten
+## Gehostet (Vercel)
 
-`custom/<Name>.tsx` exportiert `default` (React-Komponente mit `CustomProps<P>` aus `src/engine/customTypes.ts`),
-optional `schema` (Zod für `props` – wird geprüft, Fehler erscheinen als Platzhalter) und `meta`. Beispiel:
-`custom/FilmStrip.tsx`. Größe kommt über `width`/`height`, Dateien über `assetUrl("assets/…")`.
+- `npm run build:cloud` (`--mode cloud`, `vercel.json`, Root `studio`). Kein Dev-Server: `src/api/client.ts` schaltet mit `CLOUD` auf `src/api/cloud/backend.ts` um
+  (GitHub-REST: Baum + Blobs lesen, Contents-API schreiben, ein Commit pro Datei); Abgleich alle 15 s.
+- Der GitHub-Schlüssel liegt nur serverseitig: `api/studio.ts` (`GITHUB_TOKEN`, `STUDIO_PASSWORD`, optional `STUDIO_REPO`/`STUDIO_BRANCH`/`STUDIO_DIR`).
+  Wege: `login`, `logout`, `session`, `gh/<pfad>` (nur freigegebene Pfade, Schreiben nur `annotations.json`/`rehearsal.json` auf dem eigenen Branch),
+  `media?path=` (Datei roh, HTML mit Sandbox-Header). Neue GitHub-Zugriffe der App in `allowed()` freigeben.
+- Medien laufen über den Service Worker `public/sw.js` – Datei-URLs immer über `assetUrl()`. Nicht gehostet: Web-Player, PowerPoint, PDF, Fernbedienung (nur am Rechner).
+- Was Claude pusht, erscheint gehostet nach ≤ 15 s (Deck-Komponenten erst nach dem Vercel-Build). Anmerkungen vom Gerät liegen als Commits auf dem Branch → `git pull`.
 
-## Code
+## Teilen & Export
 
-- `src/schema/` – Format (gemeinsam für App, Server und Skripte). Schema-Änderungen rückwärtskompatibel halten
-  und `version` erst bei Brüchen erhöhen.
-- `server/` – Datei-Dienst (Vite-Plugin): `/api/decks`, `/api/decks/<name>` (GET/PUT), `/api/decks/<name>/assets`
-  (GET/POST/DELETE), `/api/brand` (GET/PUT), `/api/brand/fonts` (POST), Live-Events.
-- `src/engine/masters.ts` – Master-Folien auflösen (`resolveSlide`/`resolveDeck`) für Editor, Präsentation, Screenshots.
-- `src/engine/` – Rendering (`SlideView`), Builds (`timeline.ts`), Übergänge (`transitions.ts`).
-- `src/editor/` – Editor (Zustand/Verlauf in `useEditor.ts`, Arbeitsfläche `Canvas.tsx`, Text auf der Folie
-  `TextEditor.tsx`, Inspector, Ebenen,
-  Mini-Toolbar, Übersicht, Medien, Schriften; Bearbeitungslogik in `model.ts`). `src/present/` – Präsentation.
-- `src/app/` – Ansichten und Routing. `src/ui/` – App-Designsystem (Tokens in `tokens.css`).
-- `templates/themes/`, `templates/layouts/`, `templates/blocks/`, `templates/decks/` – Themes, Layouts, Bausteine,
-  Deck-Vorlagen (eigene Schemas in `src/schema/`, Server-Seite in `server/templates.ts`). Anleitung: `EXTENDING.md`.
-- UI-Texte auf Deutsch, Du-Form. App-Look: Apple-artig, ruhig, Hell/Dunkel automatisch.
-- Die alte Präsentation im Repo-Root (`../index.html`) **nicht anfassen**.
-
-## Präsentieren (Phase 4)
-
-- Show-Kanal `src/present/sync.ts`: Das Publikumsfenster (`Present.tsx`) sendet seinen Stand, Referentenansicht
-  (`Presenter.tsx`, `#/presenter/<deck>`) und Handy (`Remote.tsx`, `#/remote/<deck>`) senden Befehle. Der Dev-Server
-  verteilt alles über seine Live-Verbindung (`server/showPlugin.ts`) – auch an Geräte im WLAN (`npm run dev:remote`).
-- Probe-Zeiten liegen in `decks/<deck>/rehearsal.json` (Schema `src/schema/rehearsal.ts`), nicht in der `deck.json`.
-  Die Datei nicht von Hand anlegen – sie entsteht beim Proben. `targetMinutes` = geplante Gesamtdauer.
-
-## Studio unterwegs (Phase 7)
-
-- `npm run build:cloud` (`--mode cloud`, `.env.cloud`) baut die gehostete App für Vercel (`vercel.json`, Root `studio`).
-  Dort gibt es keinen Dev-Server: `src/api/client.ts` schaltet mit `CLOUD` auf `src/api/cloud/backend.ts` um, das
-  dieselbe API über die GitHub-REST-API umsetzt (Dateibaum + Blobs lesen, Contents-API schreiben, ein Commit pro
-  Datei). Live-Events ersetzt ein Abgleich alle 15 s (`onCloudEvent`). Speichern im Editor dort nach 2,5 s.
-- Der GitHub-Schlüssel liegt **nur auf dem Server**: Vercel-Funktion `api/studio.ts` (Umgebung `GITHUB_TOKEN`,
-  `STUDIO_PASSWORD`, optional `STUDIO_REPO`/`STUDIO_BRANCH`/`STUDIO_DIR`). `vercel.json` leitet `/api/<weg>` dorthin.
-  Wege: `login` (Passwort → HttpOnly-Cookie, 180 Tage, HMAC mit Passwort+Schlüssel), `logout`, `session`,
-  `gh/<pfad>` (GitHub-API, nur freigegebene Pfade: Ref des Branches, Trees/Blobs per SHA, Contents unter `studio/`,
-  Schreiben nur auf den eigenen Branch) und `media?path=` (Datei roh, gestreamt). Neue GitHub-Zugriffe der App
-  müssen dort in `allowed()` freigegeben werden.
-- Medien laufen unterwegs über den Service Worker `public/sw.js` (holt sie über `/api/media`, `?v=<blob-sha>` =
-  dauerhaft im Cache, Range-Antworten für Safari-Videos). Datei-URLs deshalb immer über `assetUrl()` bilden.
-- Anmeldung: `src/app/CloudLogin.tsx` (nur Passwort), Sitzung in `src/api/cloud/config.ts` (`checkSession` beim Start).
-  Uploads unterwegs max. 3 MB (Vercel nimmt pro Anfrage 4,5 MB, base64 +⅓); größere Fotos werden im Browser
-  verkleinert.
-- Handy-Layout: Media Query in `src/app/DeckView.css` (≤ 760 px oder flaches Touch-Gerät), `.compact-only` für
-  Knöpfe nur auf dem Handy. Doppeltippen = Doppelklick (`Canvas.tsx`).
-- Was Claude an Decks pusht, erscheint unterwegs nach ≤ 15 s. Was am Handy gespeichert wurde, liegt als Commit
-  auf `main` – vor eigenen Änderungen also `git pull`.
-
-## Teilen & Export (Phase 6)
-
-- Web-Player: `server/publish.ts` baut `player.html` + `src/player/main.tsx` mit `base: './'`. Deck, Brand-Kit und
-  Theme kommen als Modul `virtual:studio-bundle` fest in den Build (`setBundle` in `src/api/client.ts` ersetzt dann
-  die `/api`-Abfragen); benutzte Medien und Schriften werden nach `decks/<name>/…` und `brand/…` kopiert. Datei-URLs
-  laufen deshalb immer über `assetUrl()` bzw. `import.meta.env.BASE_URL` – nie fest mit `/` beginnen lassen.
-  Der Player ist `Present` mit `player` (keine Referentenansicht, Bedienleiste, Wischen, Folie in der Adresse).
-- PowerPoint: `server/pptx.ts` öffnet jede Folie über `#/render/…` (Endzustand) und liest die berechneten Stile.
-  Text, Bilder (Raster, auf den Rahmen zugeschnitten), Rechteck/Ellipse/Linie/Pfeil, MP4/MOV-Videos und Notizen
-  werden echte Objekte; Hintergründe mit Effekten, SVG, Icons, Charts, Lottie, eigene Komponenten und geneigte
-  Elemente werden als Bild (2×) eingebettet. Am Folienende ausgeblendete Elemente fehlen. 1 px = 1/144 Zoll = 0,5 pt.
-- Im Editor: Menü „Teilen“ (`src/app/ShareMenu.tsx`) ruft `POST /api/decks/<name>/publish` und
-  `GET /api/decks/<name>/export.pptx` auf. `published/` und `exports/` sind nicht im Git.
+- Web-Player: `server/publish.ts` baut `player.html` + `src/player/main.tsx` mit `base: './'`; Deck, Brand-Kit, Theme als Modul fest eingebaut, benutzte Medien
+  kopiert. Datei-URLs deshalb über `assetUrl()`/`import.meta.env.BASE_URL`, nie mit `/` beginnen.
+- PowerPoint: `server/pptx.ts` rendert über `#/render/…` (Endzustand). Text, Raster-Bilder, Rechteck/Ellipse/Linie/Pfeil, MP4/MOV, Notizen nativ; Effekte, SVG, Icons,
+  Charts, Lottie, `html`, Komponenten, geneigte Elemente als Bild; am Folienende ausgeblendete Elemente fehlen. 1 px = 0,5 pt.
+- Das Teilen-Menü in der Deck-Ansicht (`ShareMenu.tsx`, nur lokal) ruft `POST /api/decks/<name>/publish` und `GET …/export.pptx` auf.

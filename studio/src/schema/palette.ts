@@ -2,14 +2,14 @@ import { z } from 'zod'
 import { PaletteColors } from './deck'
 
 /**
- * Paletten-Bibliothek (templates/palettes.json): fertige Farbsätze, die ein Deck im Editor übernehmen kann.
+ * Paletten-Bibliothek (templates/palettes.json): fertige Farbsätze, die Claude in ein Deck übernehmen kann.
  * Neue Paletten erst nach Vincents Auswahl aufnehmen – siehe EXTENDING.md.
  */
 export const Palette = z.strictObject({
   name: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
   label: z.string().min(1),
   description: z.string().optional(),
-  /** hell oder dunkel – für die Sortierung im Editor. */
+  /** hell oder dunkel – für die Sortierung. */
   tone: z.enum(['dark', 'light']),
   colors: PaletteColors,
 })

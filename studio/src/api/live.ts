@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Block } from '../schema/block'
 import type { Brand } from '../schema/brand'
 import type { Deck } from '../schema/deck'
 import type { Issue } from '../schema/issues'
-import type { Layout } from '../schema/layout'
 import type { Theme } from '../schema/theme'
 import { onCloudEvent } from './cloud/backend'
 import { CLOUD } from './cloud/config'
-import { api, type AssetInfo, type DeckSummary, type Result } from './client'
-import { BRAND_CHANGED, DECK_CHANGED, TEMPLATES_CHANGED, type DeckChangedData } from './events'
+import { api, type DeckSummary, type Result } from './client'
+import { ANNOTATIONS_CHANGED, BRAND_CHANGED, DECK_CHANGED, TEMPLATES_CHANGED, type DeckChangedData } from './events'
 
 export type Live<T> = {
   /** Letzter gültiger Stand – bleibt erhalten, wenn die Datei kurzzeitig ungültig ist. */
@@ -59,7 +57,11 @@ function useLive<T>(load: () => Promise<Result<T>>, subscribe: (refresh: () => v
   return { ...state, reload }
 }
 
-const subscribeAllDecks = (refresh: () => void) => onServerEvent(DECK_CHANGED, refresh)
+/** Ändert sich ein Deck oder seine Anmerkungen (Zähler in der Sammlung), lädt die Liste neu. */
+const subscribeAllDecks = (refresh: () => void) => {
+  const offs = [onServerEvent(DECK_CHANGED, refresh), onServerEvent(ANNOTATIONS_CHANGED, refresh)]
+  return () => offs.forEach((off) => off())
+}
 const subscribeBrand = (refresh: () => void) => onServerEvent(BRAND_CHANGED, refresh)
 
 export function useDeckList(): Live<DeckSummary[]> {
@@ -92,35 +94,9 @@ export function useTheme(name: string | undefined): Live<Theme | null> {
   return useLive<Theme | null>(load, subscribeTemplates)
 }
 
-export function useLayouts(): Live<Layout[]> {
-  return useLive(api.listLayouts, subscribeTemplates)
-}
-
-/** Medien im assets-Ordner eines Decks – aktualisiert sich, sobald Dateien dazukommen oder verschwinden. */
-export function useAssets(name: string): Live<AssetInfo[]> {
-  const load = useCallback(() => api.listAssets(name), [name])
-  const subscribe = useCallback(
-    (refresh: () => void) =>
-      onServerEvent<DeckChangedData>(DECK_CHANGED, (data) => {
-        if (data.name === name) refresh()
-      }),
-    [name],
-  )
-  return useLive(load, subscribe)
-}
-
-export function useBrandAssets(): Live<AssetInfo[]> {
-  return useLive(api.listBrandAssets, subscribeBrand)
-}
-
-export function useThemes(): Live<Theme[]> {
-  return useLive(api.listThemes, subscribeTemplates)
-}
-
-export function useBlocks(): Live<Block[]> {
-  return useLive(api.listBlocks, subscribeTemplates)
-}
-
-export function useDeckTemplates(): Live<{ name: string; deck: Deck }[]> {
-  return useLive(api.listTemplates, subscribeTemplates)
+/** Callback bei Änderungen der Anmerkungen eines Decks (für den Speicher in view/annotationStore.ts). */
+export function onAnnotationsChanged(name: string, cb: () => void): () => void {
+  return onServerEvent<DeckChangedData>(ANNOTATIONS_CHANGED, (data) => {
+    if (data.name === name) cb()
+  })
 }

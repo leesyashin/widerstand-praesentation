@@ -1,6 +1,7 @@
 # Repo-Hinweise
 
 - `index.html` im Root ist eine bestehende Präsentation – **nicht verändern**.
-- Die Präsentations-App **Studio** lebt komplett in `studio/`. Regeln: `studio/CLAUDE.md`, Plan: `studio/PLAN.md`,
+- **Studio** (`studio/`) ist Vincents Sammlung aller Präsentationen und eine Engine nur für Claude Code: Claude baut und prüft Decks über Dateien und
+  Kommandozeile, Vincent sieht an, präsentiert und macht Anmerkungen (Anmerkungen abarbeiten: Skill `/deck`). Regeln: `studio/CLAUDE.md`, Umbau: `studio/UMBAU.md`,
   Stil: `studio/STYLE.md`. Befehle immer im Ordner `studio/` ausführen.
-- Decks bauen oder ändern: Projekt-Skill `/deck` (`.claude/skills/deck/SKILL.md`).
+- Decks bauen oder ändern und Anmerkungen abarbeiten: Projekt-Skill `/deck` (`.claude/skills/deck/SKILL.md`).

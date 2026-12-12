@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uhr</title>
+<style>
+  html,body{margin:0;height:100%;background:#1a1a1c;color:#f2f1ee;font-family:system-ui,sans-serif;display:grid;place-items:center}
+  #t{font-size:15vmin;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  small{display:block;text-align:center;opacity:.6;font-size:3.2vmin;margin-top:2vmin}
+</style>
+<div><div id="t">00:00:00</div><small>Eigenständige HTML-Seite im Rahmen – Tippen setzt zurück</small></div>
+<script>
+  var t0 = Date.now(), el = document.getElementById('t')
+  function p(n){return String(n).padStart(2,'0')}
+  setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);el.textContent=p(Math.floor(s/3600))+':'+p(Math.floor(s/60)%60)+':'+p(s%60)},250)
+  document.addEventListener('click',function(){t0=Date.now()})
+</script>
+</html>
