@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Brand } from '../src/schema/brand'
@@ -7,7 +7,8 @@ import { Deck } from '../src/schema/deck'
 import { formatPath, fromZod, type Issue } from '../src/schema/issues'
 import { Layout } from '../src/schema/layout'
 import { Theme } from '../src/schema/theme'
-import { parseJsonText, writeAtomic } from './fsSafe'
+import { readAnnotations } from './annotations'
+import { parseJsonText } from './fsSafe'
 
 export const STUDIO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const DECKS_DIR = path.join(STUDIO_ROOT, 'decks')
@@ -24,6 +25,10 @@ export type DeckSummary = {
   title: string
   slideCount: number
   format: Deck['format'] | null
+  meta?: Deck['meta']
+  description?: string
+  /** Anzahl offener Anmerkungen (annotations.json). */
+  openNotes: number
   issues: Issue[]
 }
 
@@ -139,26 +144,22 @@ export async function readDeck(name: string): Promise<DeckResult> {
 
 export async function summarizeDeck(name: string): Promise<DeckSummary> {
   const result = await readDeck(name)
+  const notes = await readAnnotations(name)
+  const openNotes = notes.ok ? notes.annotations.items.filter((a) => a.status === 'open').length : 0
   if (result.ok) {
     const { deck } = result
-    return { name, title: deck.title, slideCount: deck.slides.length, format: deck.format, issues: [] }
+    return {
+      name,
+      title: deck.title,
+      slideCount: deck.slides.length,
+      format: deck.format,
+      meta: deck.meta,
+      description: deck.description,
+      openNotes,
+      issues: [],
+    }
   }
-  return { name, title: name, slideCount: 0, format: null, issues: result.issues }
-}
-
-export function serializeDeck(value: unknown): string {
-  return JSON.stringify(value, null, 2) + '\n'
-}
-
-/** Prüft und schreibt atomar (temp + rename), damit nie eine halbe Datei auf der Platte liegt. */
-export async function writeDeck(name: string, value: unknown): Promise<DeckResult & { text?: string }> {
-  const result = await validateDeckValue(name, value)
-  if (!result.ok) return result
-  const file = deckFile(name)
-  await mkdir(path.dirname(file), { recursive: true })
-  const text = serializeDeck(value)
-  await writeAtomic(file, text)
-  return { ...result, text }
+  return { name, title: name, slideCount: 0, format: null, openNotes, issues: result.issues }
 }
 
 /* ---------- Templates: Themes & Layouts ---------- */

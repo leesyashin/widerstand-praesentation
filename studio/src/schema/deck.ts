@@ -610,6 +610,15 @@ export const PaletteColors = z.record(
   z.string().regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/, 'Hex-Farbe, z. B. #f4f2ed'),
 )
 
+/** Angaben für die Sammlung (Startseite): Gruppieren und Suchen. */
+export const DeckMeta = z.strictObject({
+  category: z.enum(['schule', 'kunde', 'portfolio', 'archiv', 'demo']).optional(),
+  tags: z.array(z.string().min(1)).optional(),
+  /** Datum des Decks, z. B. 2026-12-12. */
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Datum als JJJJ-MM-TT').optional(),
+  description: z.string().optional(),
+})
+
 export const Deck = z
   .strictObject({
     $schema: z.string().optional(),
@@ -617,6 +626,8 @@ export const Deck = z
     title: z.string().min(1),
     /** Kurzbeschreibung – für Vorlagen und die Deck-Übersicht. */
     description: z.string().optional(),
+    /** Einordnung in der Sammlung: Kategorie, Tags, Datum. */
+    meta: DeckMeta.optional(),
     format: Format,
     theme: z.string().optional(),
     /** Eigene Palette des Decks (aus templates/palettes.json übernommen) – überschreibt Brand-Kit und Theme-Farben. */
@@ -655,6 +666,7 @@ export const Deck = z
   })
 
 export type Deck = z.infer<typeof Deck>
+export type DeckMeta = z.infer<typeof DeckMeta>
 export type Slide = z.infer<typeof Slide>
 export type Motion = z.infer<typeof Motion>
 export type MotionProps = z.infer<typeof MotionProps>

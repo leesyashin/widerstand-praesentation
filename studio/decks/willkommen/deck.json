@@ -2,6 +2,7 @@
   "$schema": "../../src/schema/deck.schema.json",
   "version": 1,
   "title": "Willkommen in Studio",
+  "meta": { "category": "demo", "tags": ["Einführung"] },
   "format": { "preset": "16:9", "width": 1920, "height": 1080 },
   "theme": "silber",
   "intensity": 0.3,

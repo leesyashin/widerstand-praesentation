@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 /**
  * Hash-Routing:
  *   #/                                → Decks
- *   #/deck/<name>/<folie>             → Editor
+ *   #/deck/<name>/<folie>             → Deck-Ansicht mit Anmerkungen
  *   #/present/<name>/<folie>          → Präsentation (Publikum)
  *   #/presenter/<name>/<folie>        → Referentenansicht
  *   #/remote/<name>                   → Handy-Fernbedienung

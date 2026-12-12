@@ -3,7 +3,7 @@ import type { CloudConfig } from './config'
 /**
  * Schlanker Zugriff auf das Repo über die GitHub-REST-API.
  * Lesen: einmal den Dateibaum des Branches holen (Pfad → Blob-SHA), Inhalte dann über die SHA – die ändern sich nie
- * und werden deshalb im Speicher gehalten. Schreiben: Contents-API, ein Commit pro Datei, nacheinander.
+ * und werden deshalb im Speicher gehalten. Schreiben (nur Anmerkungen und Probe-Zeiten): Contents-API, ein Commit pro Datei, nacheinander.
  * Alle Pfade sind relativ zum App-Ordner im Repo (z. B. "decks/willkommen/deck.json").
  */
 
@@ -129,19 +129,6 @@ export class Repo {
     })
   }
 
-  remove(path: string, message: string): Promise<void> {
-    return this.serial(async () => {
-      await this.ready()
-      const entry = this.tree.get(path)
-      if (!entry) throw new CloudError(`Datei fehlt: ${path}`, 404)
-      await this.request(`/contents/${enc(this.full(path))}`, {
-        method: 'DELETE',
-        body: JSON.stringify({ message, sha: entry.sha, branch: this.config.branch }),
-      })
-      this.tree.delete(path)
-    })
-  }
-
   private full(path: string) {
     return this.config.dir ? `${this.config.dir}/${path}` : path
   }
@@ -183,8 +170,4 @@ export function bytesToBase64(bytes: Uint8Array): string {
   let bin = ''
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(bin)
-}
-
-export async function blobToBase64(blob: Blob): Promise<string> {
-  return bytesToBase64(new Uint8Array(await blob.arrayBuffer()))
 }

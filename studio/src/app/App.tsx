@@ -7,9 +7,9 @@ import { Present } from '../present/Present'
 import { Presenter } from '../present/Presenter'
 import { Remote } from '../present/Remote'
 import { RenderView } from '../present/RenderView'
+import { DeckView } from '../view/DeckView'
 import { CloudLogin } from './CloudLogin'
 import { DeckList } from './DeckList'
-import { DeckView } from './DeckView'
 import { useRoute } from './route'
 
 export function App() {

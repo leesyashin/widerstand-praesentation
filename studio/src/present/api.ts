@@ -5,6 +5,23 @@ import { CLOUD } from '../api/cloud/config'
 
 /** Probe-Zeiten und Netzwerk-Adressen (server/showPlugin.ts). */
 
+/** Merkzettel „Probe gleich starten“: die Deck-Ansicht legt ihn an, die Referentenansicht löst ihn ein. */
+export const PROBE_KEY = 'studio:start-probe'
+
+/** Hat die Deck-Ansicht gerade eine Probe für dieses Deck angefordert? (Nur lesen – `clearProbeRequest` räumt auf.) */
+export function wantsProbe(deck: string): boolean {
+  try {
+    const v = JSON.parse(localStorage.getItem(PROBE_KEY) ?? 'null') as { deck?: string; at?: number } | null
+    return v?.deck === deck && typeof v.at === 'number' && Date.now() - v.at < 15000
+  } catch {
+    return false
+  }
+}
+
+export function clearProbeRequest() {
+  localStorage.removeItem(PROBE_KEY)
+}
+
 export async function loadRehearsal(name: string): Promise<Rehearsal> {
   if (CLOUD) {
     const r = await cloudApi.getRehearsal(name)

@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Block } from '../src/schema/block'
 import { Deck } from '../src/schema/deck'
 import { formatPath, fromZod, type Issue } from '../src/schema/issues'
-import { checkDeck, deckFile, isDeckName, listThemeNames, readTheme, serializeDeck, STUDIO_ROOT, TEMPLATES_DIR, walkStrings } from './decks'
+import { checkDeck, listThemeNames, readTheme, STUDIO_ROOT, TEMPLATES_DIR, walkStrings } from './decks'
 import type { Theme } from '../src/schema/theme'
 import { parseJsonText } from './fsSafe'
 
@@ -77,20 +77,4 @@ export async function readDeckTemplates(): Promise<TemplateEntry[]> {
       return { file, template: issues.length ? null : { name: file.slice(0, -5), deck: parsed.data }, issues }
     }),
   )
-}
-
-export type CreateResult = { ok: true; name: string } | { ok: false; issues: Issue[] }
-
-/** Legt ein neues Deck an – nie über ein bestehendes. */
-export async function createDeck(name: string, value: unknown): Promise<CreateResult> {
-  if (!isDeckName(name)) return { ok: false, issues: [{ path: '', message: `Ungültiger Deck-Name: ${name}` }] }
-  const file = deckFile(name)
-  if (existsSync(file)) return { ok: false, issues: [{ path: '', message: `Deck „${name}“ gibt es schon` }] }
-  const parsed = Deck.safeParse(value)
-  if (!parsed.success) return { ok: false, issues: fromZod(parsed.error) }
-  const issues = await checkDeck(name, parsed.data)
-  if (issues.length) return { ok: false, issues }
-  await mkdir(path.join(path.dirname(file), 'assets'), { recursive: true })
-  await writeFile(file, serializeDeck(value), { encoding: 'utf8', flag: 'wx' })
-  return { ok: true, name }
 }

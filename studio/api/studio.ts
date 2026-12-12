@@ -106,7 +106,12 @@ function allowed(cfg: Env, method: string, route: string, body: { branch?: unkno
     if (m) return SHA.test(m[2]!) ? route : null
     return file ? `contents/${encPath(file)}` : null
   }
-  if (method === 'PUT' || method === 'DELETE') return file && body?.branch === cfg.branch ? `contents/${encPath(file)}` : null
+  // Geschrieben wird nur, was die App selbst anlegt: Anmerkungen und Probe-Zeiten eines Decks – nie Decks, Brand-Kit oder Medien.
+  if (method === 'PUT') {
+    const rel = file && cfg.dir ? file.slice(cfg.dir.length + 1) : file
+    const writable = rel !== null && /^decks\/[a-z0-9][a-z0-9-]*\/(annotations|rehearsal)\.json$/.test(rel)
+    return file && writable && body?.branch === cfg.branch ? `contents/${encPath(file)}` : null
+  }
   return null
 }
 

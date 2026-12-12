@@ -6,7 +6,7 @@ import { resolveDeck } from '../engine/masters'
 import { ThemeScope } from '../engine/ThemeScope'
 import type { Deck, Slide } from '../schema/deck'
 import type { Rehearsal, RehearsalRun } from '../schema/rehearsal'
-import { formatDuration, loadNetworkUrls, loadRehearsal, saveRehearsal, withRun } from './api'
+import { formatDuration, loadNetworkUrls, loadRehearsal, saveRehearsal, wantsProbe, clearProbeRequest, withRun } from './api'
 import { SlidePreview } from './SlidePreview'
 import { onShow, sendShow, type ShowCommand, type ShowState } from './sync'
 import './Presenter.css'
@@ -74,6 +74,9 @@ function PresenterView({ deck, name, startId }: { deck: Deck; name: string; star
   const [urls, setUrls] = useState<string[] | null>(null)
 
   const order = useMemo(() => deck.slides.flatMap((s, i) => (s.skip ? [] : [i])), [deck])
+  /** Aus der Deck-Ansicht („Proben“) geöffnet: die Probe beginnt, sobald das Publikumsfenster meldet, dass es läuft. */
+  const [probeWanted] = useState(() => wantsProbe(name))
+  const probeArmed = useRef(probeWanted)
 
   /** Stand vom Publikumsfenster: Folienwechsel messen (für Timer und Probe). */
   useEffect(
@@ -134,6 +137,14 @@ function PresenterView({ deck, name, startId }: { deck: Deck; name: string; star
     }
     if (show && show.position !== 0) command({ type: 'goto', slideId: deck.slides[order[0] ?? 0]?.id ?? '' })
   }
+
+  useEffect(() => {
+    if (!probeArmed.current || !show || probeRef.current) return
+    probeArmed.current = false
+    clearProbeRequest()
+    startProbe()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show])
 
   const stopProbe = () => {
     const p = probeRef.current
@@ -270,7 +281,8 @@ function PresenterView({ deck, name, startId }: { deck: Deck; name: string; star
       {!show && (
         <div className="presenter__waiting">
           <p>
-            Öffne das Publikumsfenster und zieh es auf den Beamer – oder starte im Editor „Abspielen“ und drücke dort <kbd>R</kbd>.
+            Öffne das Publikumsfenster und zieh es auf den Beamer – oder starte in der Deck-Ansicht „Präsentieren“ und drücke dort <kbd>R</kbd>.
+            {probeWanted && !probe && ' Die Probe beginnt, sobald das Publikum läuft.'}
           </p>
           <button className="pbtn pbtn--primary" onClick={() => openAudience(name, current?.id)}>
             Publikum öffnen

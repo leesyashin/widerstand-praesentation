@@ -13,13 +13,13 @@ import {
   readDeck,
   STUDIO_ROOT,
   summarizeDeck,
-  writeDeck,
 } from './decks'
-import { createDeck, listThemes, readBlocks, readDeckTemplates } from './templates'
-import { deleteAsset, listAssets, listBrandAssets, uploadAsset, uploadFont, writeBrand } from './assets'
+import { listThemes, readBlocks, readDeckTemplates } from './templates'
+import { listAssets, listBrandAssets } from './assets'
+import { readAnnotations, writeAnnotations } from './annotations'
 import { exportPptx } from './pptx'
 import { publishDeck } from './publish'
-import { BRAND_CHANGED, DECK_CHANGED, TEMPLATES_CHANGED } from '../src/api/events'
+import { ANNOTATIONS_CHANGED, BRAND_CHANGED, DECK_CHANGED, TEMPLATES_CHANGED } from '../src/api/events'
 
 const MAX_BODY = 10 * 1024 * 1024
 
@@ -57,26 +57,6 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<boolea
     return true
   }
 
-  if (parts[1] === 'brand' && parts.length === 2 && req.method === 'PUT') {
-    let value: unknown
-    try {
-      value = JSON.parse(await readBody(req))
-    } catch (err) {
-      send(res, 400, { ok: false, issues: [{ path: '', message: (err as Error).message }] })
-      return true
-    }
-    const result = await writeBrand(value)
-    send(res, result.ok ? 200 : 422, result)
-    return true
-  }
-
-  // Eigene Schrift hochladen: POST /api/brand/fonts?file=MeineSchrift-Bold.woff2 (Body = Datei)
-  if (parts[1] === 'brand' && parts[2] === 'fonts' && parts.length === 3 && req.method === 'POST') {
-    const result = await uploadFont(url.searchParams.get('file') ?? '', req)
-    send(res, result.ok ? 200 : 422, result)
-    return true
-  }
-
   if (parts[1] === 'brand' && parts[2] === 'assets' && parts.length === 3 && req.method === 'GET') {
     send(res, 200, { assets: await listBrandAssets() })
     return true
@@ -105,20 +85,6 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<boolea
     return true
   }
 
-  // Neues Deck: POST /api/decks { name, deck }
-  if (parts[1] === 'decks' && parts.length === 2 && req.method === 'POST') {
-    let body: { name?: unknown; deck?: unknown }
-    try {
-      body = JSON.parse(await readBody(req)) as typeof body
-    } catch (err) {
-      send(res, 400, { ok: false, issues: [{ path: '', message: (err as Error).message }] })
-      return true
-    }
-    const result = await createDeck(String(body.name ?? ''), body.deck)
-    send(res, result.ok ? 200 : 422, result)
-    return true
-  }
-
   if (parts[1] === 'themes' && parts.length === 3 && req.method === 'GET') {
     const result = await readTheme(parts[2] ?? '')
     send(res, result.ok ? 200 : 404, result)
@@ -140,24 +106,39 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<boolea
     return true
   }
 
-  // Medien eines Decks: GET Liste, POST ?file=<name> lädt hoch, DELETE ?path=assets/… löscht
-  if (parts[1] === 'decks' && parts[3] === 'assets' && parts.length === 4) {
+  // Medien eines Decks: GET Liste
+  if (parts[1] === 'decks' && parts[3] === 'assets' && parts.length === 4 && req.method === 'GET') {
+    const name = parts[2] ?? ''
+    if (!isDeckName(name)) {
+      send(res, 400, { ok: false, issues: [{ path: '', message: `Ungültiger Deck-Name: ${name}` }] })
+      return true
+    }
+    send(res, 200, { assets: await listAssets(name) })
+    return true
+  }
+
+  // Anmerkungen: GET (fehlende Datei = leere Liste), PUT { annotations, base? } – wird mit dem Dateistand zusammengeführt
+  if (parts[1] === 'decks' && parts[3] === 'annotations' && parts.length === 4) {
     const name = parts[2] ?? ''
     if (!isDeckName(name)) {
       send(res, 400, { ok: false, issues: [{ path: '', message: `Ungültiger Deck-Name: ${name}` }] })
       return true
     }
     if (req.method === 'GET') {
-      send(res, 200, { assets: await listAssets(name) })
-      return true
-    }
-    if (req.method === 'POST') {
-      const result = await uploadAsset(name, url.searchParams.get('file') ?? '', req)
+      const result = await readAnnotations(name)
       send(res, result.ok ? 200 : 422, result)
       return true
     }
-    if (req.method === 'DELETE') {
-      const result = await deleteAsset(name, url.searchParams.get('path') ?? '')
+    if (req.method === 'PUT') {
+      // Body: { annotations, base? } – oder direkt die Datei ({ version, items }), dann ersetzt sie den Stand.
+      let body: { annotations?: unknown; base?: unknown; items?: unknown }
+      try {
+        body = JSON.parse(await readBody(req)) as typeof body
+      } catch (err) {
+        send(res, 400, { ok: false, issues: [{ path: '', message: (err as Error).message }] })
+        return true
+      }
+      const result = await writeAnnotations(name, body.annotations ?? body, body.annotations ? body.base : undefined)
       send(res, result.ok ? 200 : 422, result)
       return true
     }
@@ -173,18 +154,6 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<boolea
       const result = await readDeck(name)
       const missing = !result.ok && result.issues.some((i) => i.message.endsWith('deck.json fehlt'))
       send(res, result.ok ? 200 : missing ? 404 : 422, result)
-      return true
-    }
-    if (req.method === 'PUT') {
-      let value: unknown
-      try {
-        value = JSON.parse(await readBody(req))
-      } catch (err) {
-        send(res, 400, { ok: false, issues: [{ path: '', message: (err as Error).message }] })
-        return true
-      }
-      const result = await writeDeck(name, value)
-      send(res, result.ok ? 200 : 422, result.ok ? { ok: true, deck: result.deck } : result)
       return true
     }
   }
@@ -258,7 +227,10 @@ function watchFiles(server: ViteDevServer) {
     if (!path.relative(BRAND_DIR, path.resolve(file)).startsWith('..')) return notify(BRAND_CHANGED, {})
     if (!path.relative(TEMPLATES_DIR, path.resolve(file)).startsWith('..')) return notify(TEMPLATES_CHANGED, {})
     const name = deckForFile(path.resolve(file))
-    if (name) notify(DECK_CHANGED, { name })
+    if (!name) return
+    // Anmerkungen ändern sich oft (jedes Antippen) – das Deck selbst muss dafür nicht neu geladen werden.
+    if (path.basename(file) === 'annotations.json') notify(ANNOTATIONS_CHANGED, { name })
+    else notify(DECK_CHANGED, { name })
   }
   server.watcher.on('add', onFile)
   server.watcher.on('change', onFile)
@@ -267,7 +239,7 @@ function watchFiles(server: ViteDevServer) {
   server.watcher.on('unlinkDir', onFile)
 }
 
-/** Datei-Dienst für Studio: Decks lesen/speichern über /api und Live-Updates bei Änderungen von außen. */
+/** Datei-Dienst für Studio: Decks lesen und Anmerkungen speichern über /api und Live-Updates bei Änderungen von außen. */
 export function studioFiles(): Plugin {
   return {
     name: 'studio-files',
