@@ -211,7 +211,7 @@ function deckForFile(file: string): string | null {
 function watchFiles(server: ViteDevServer) {
   server.watcher.add([DECKS_DIR, BRAND_DIR, TEMPLATES_DIR])
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
-  // Mehrere Dateiereignisse kurz hintereinander (z. B. Editor speichert atomar) → ein Event.
+  // Mehrere Dateiereignisse kurz hintereinander (z. B. Claude oder ein Editor speichert atomar) → ein Event.
   const notify = (event: string, data: Record<string, string>) => {
     const key = event + JSON.stringify(data)
     clearTimeout(timers.get(key))

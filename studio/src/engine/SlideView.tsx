@@ -39,7 +39,7 @@ export function SlideView({
   width: number
   height: number
 }) {
-  // Eigene Kennung je Darstellung: dieselbe Folie hängt oft mehrfach im Dokument (Editor, Vorschau, Präsentation).
+  // Eigene Kennung je Darstellung: dieselbe Folie hängt oft mehrfach im Dokument (Ansicht, Vorschau, Präsentation).
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const ctx: Ctx = { deckName, mode, width, height, uid }
   const fx = useEffectScale()
@@ -312,7 +312,7 @@ function ElementBody({ element: el, ctx }: { element: Element; ctx: Ctx }): Reac
   }
 }
 
-/** Typografie eines Text-Elements als CSS – auch für das Bearbeitungsfeld im Editor. */
+/** Typografie eines Text-Elements als CSS. */
 export function textCss(el: Extract<Element, { type: 'text' }>, styles: TextStyles): CSSProperties {
   const s = styles[el.style ?? 'body']
   return {

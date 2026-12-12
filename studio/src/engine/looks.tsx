@@ -4,7 +4,7 @@ import type { Look } from '../schema/deck'
 /**
  * Shader-Looks als SVG-Filter – sie wirken auf echtes HTML (Text bleibt Text):
  * distort (flüssig/Hitzeflimmern), chromatic (Farbversatz), glitch (Störung in Schüben).
- * Lebendig nur im Editor und in der Präsentation; Screenshots und Vorschaubilder zeigen einen ruhigen Stand.
+ * Lebendig nur in der Deck-Ansicht und in der Präsentation; Screenshots und Vorschaubilder zeigen einen ruhigen Stand.
  */
 export function LookFilter({ id, look, live }: { id: string; look: Look; live: boolean }) {
   const amount = look.amount

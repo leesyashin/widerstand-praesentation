@@ -1,5 +1,5 @@
 /**
- * Inline-Markup der Text-Elemente – eine Quelle für Folie, Editor und PowerPoint-Export.
+ * Inline-Markup der Text-Elemente – eine Quelle für Folie und PowerPoint-Export.
  *   **fett**   *kursiv*   ***fett und kursiv***   \n = Zeilenumbruch
  * Markierungen gelten nur innerhalb einer Zeile.
  */

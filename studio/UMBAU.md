@@ -1,6 +1,6 @@
 # Studio 2 – Umbau zur Claude-Engine
 
-Stand: Dezember 2026. Dieser Plan ersetzt die Editor-Ausrichtung aus `PLAN.md` (Phase 2 und alle Editor-Teile
+Stand: Dezember 2026 – **Etappen 1–3 sind umgesetzt** (Abweichungen und Offenes ganz unten). Dieser Plan ersetzt die Editor-Ausrichtung aus `PLAN.md` (Phase 2 und alle Editor-Teile
 späterer Phasen). Engine, Animationen, Vorlagen, Präsentieren und Export bleiben.
 
 ## Ziel
@@ -54,7 +54,7 @@ decks/<name>/
 
 ## Etappen
 
-### Etappe 1 – Ansicht + Anmerkungen statt Editor
+### Etappe 1 – Ansicht + Anmerkungen statt Editor ✅ erledigt
 - `src/editor/` und alle Bearbeitungswege in der App löschen (Inspector, Canvas, Ebenen, Zeitleiste, Mini-Toolbar,
   Medien-/Schriften-Dialoge, „Neues Deck“-Dialog, Speichern von Decks/Brand aus der App, zugehörige Server- und
   Cloud-Wege). Was Ansicht/Präsentation braucht (z. B. Folienübersicht), wandert nach `src/view/`.
@@ -69,7 +69,7 @@ decks/<name>/
 - Werkzeug `npm run notes -- <deck>`: offene Anmerkungen mit Kontext (Folie, Element, Text des Elements, Pin-Lage);
   `--done <id> "<Antwort>"` hakt ab; `--all` zeigt auch erledigte. `npm run notes` ohne Deck: Übersicht aller Decks.
 
-### Etappe 2 – Format und Claude-Werkzeuge
+### Etappe 2 – Format und Claude-Werkzeuge ✅ erledigt
 - Schema: `deck.meta`, Element `html`, Deck-eigene Komponenten (`components/`), rückwärtskompatibel.
 - Alte Präsentation aufnehmen: `decks/widerstand/` mit Kopie der Root-`index.html` als `assets/index.html`
   (Root-Datei bleibt unverändert), `meta.category: 'archiv'`.
@@ -82,7 +82,7 @@ decks/<name>/
   der Folie, Texte überlappen, zu kleine Schrift, zu geringer Kontrast, fehlende Dateien. Teil von `check`.
 - `npm run pdf -- <deck>`: PDF (eine Seite pro Folie, Endzustand; `--steps` eine Seite pro Klick).
 
-### Etappe 3 – Regeln und Skills
+### Etappe 3 – Regeln und Skills ✅ erledigt
 - `CLAUDE.md`, `EXTENDING.md`, `README.md`, `STYLE.md` auf die neue Arbeitsweise umschreiben (Editor-Teile raus,
   Werkzeuge und Ablauf rein; Brand-Kit = eine Vorlage unter mehreren). `PLAN.md`: Verweis auf diesen Umbau.
 - Skill `/deck` anpassen; Ablauf „Anmerkungen abarbeiten“ aufnehmen (notes lesen → ändern → prüfen → abhaken).
@@ -90,3 +90,21 @@ decks/<name>/
 ## Nicht Teil des Umbaus
 - Vercel-Einrichtung (Token, Passwort, Deploy) – das muss Vincent einmal selbst tun, siehe `PLAN.md`.
 - Phase 8d (3D) und 8e (Bühne) – danach.
+
+## Abweichungen vom Plan (umgesetzt)
+
+- `npm run new` hat zusätzlich `--theme <theme>` (Theme der leeren Titelfolie; bei `--template` gilt das Theme der Vorlage) und setzt `meta.date`.
+- Elemente haben `auditIgnore: [...]` für bewusste Ausnahmen vom Audit (`overflow`, `outside`, `overlap`, `small-text`, `contrast`, `missing-file`).
+- `audit` ist Teil von `npm run check` und prüft ohne Deck auch alle Deck-Vorlagen; Anmerkungen auf entfernte Folien/Elemente melden sie als Hinweis.
+- `shots --sheet` teilt ab 13 Folien in mehrere Bilder (`_sheet-<n>.png`); `--notes` lässt sich mit `--sheet` kombinieren.
+- `inspect` hat `--slide <id>` (Folie ausführlich); `notes` zusätzlich `--json`.
+- Die gehostete App schreibt nur `annotations.json` und `rehearsal.json` (`allowed()` in `api/studio.ts`); Anmerkungen werden beim Speichern nach `id` zusammengeführt.
+- Lieferung: `PLAN.md` trägt oben den Verweis auf diesen Umbau; `CLAUDE.md`, `EXTENDING.md`, `README.md`, `STYLE.md` und der Skill `/deck` sind auf die neue Arbeitsweise umgeschrieben.
+
+## Offen
+
+- Der Cloud-Schreibweg (Anmerkungen über GitHub) und `html`-Folien über den Service Worker sind nicht gegen echtes Vercel/GitHub getestet.
+- Echte iOS-Geräte (iPad, iPhone) sind ungetestet.
+- Referentenansicht am einzelnen iPad ist unhandlich.
+- `shots --frames` zeigt Endlos-Bewegungen (`repeat: -1`) stehend.
+- Vercel-Einrichtung durch Vincent (Schrittliste in `README.md`).

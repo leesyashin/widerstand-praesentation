@@ -15,7 +15,7 @@ import './Present.css'
 
 /**
  * Vollbild-Präsentation: Klick für Klick durch Builds und Folien.
- * `player`: eigenständiger Web-Player (npm run publish) – ohne Editor und Referentenansicht, mit Bedienleiste und Wischen.
+ * `player`: eigenständiger Web-Player (npm run publish) – ohne Deck-Ansicht und Referentenansicht, mit Bedienleiste und Wischen.
  */
 export function Present({ name, slideId, player = false }: { name: string; slideId?: string; player?: boolean }) {
   const live = useDeck(name)

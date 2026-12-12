@@ -4,6 +4,12 @@
 > Claude baut und ändert Präsentationen direkt im Dateiformat. Du bearbeitest sie visuell wie in Keynote/PowerPoint.
 > Die App entsteht im Ordner `studio/` dieses Repos. Die bestehende Präsentation (`index.html`) bleibt unberührt.
 
+> **Stand Dezember 2026 – Studio 2:** Der Editor-Teil dieses Plans (Phase 2 und alle Editor-Punkte späterer Phasen) ist durch
+> [`UMBAU.md`](UMBAU.md) ersetzt: Studio ist keine Bearbeitungs-App mehr, sondern eine Engine für Claude Code. Claude baut Decks über
+> Dateien und Kommandozeile, Vincent sieht an, präsentiert und macht Anmerkungen. Der Editor (`src/editor/`) ist gelöscht und bleibt im
+> Git-Verlauf. Engine, Animationen, Vorlagen, Präsentieren und Export gelten weiter. Der Text unten bleibt als Geschichte stehen;
+> wo er „Editor“ sagt, gilt `UMBAU.md`. Aktuelle Regeln: `CLAUDE.md`.
+
 ---
 
 ## 1. Deine Entscheidungen (aus den 25 Fragen)
@@ -272,7 +278,7 @@ Leistungsziel: **60 fps** auf deinem Mac. Alle Effekte laufen auf einer gemeinsa
 - Kurze, federnde Mikroanimationen in der Oberfläche, nie verspielt.
 - Wenig Chrome: Werkzeuge erscheinen dort, wo du sie brauchst.
 
-### 6.2 Fensteraufbau (Editor)
+### 6.2 Fensteraufbau (Editor) *(überholt, Studio 2: kein Editor mehr – siehe `UMBAU.md`)*
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -297,7 +303,7 @@ Leistungsziel: **60 fps** auf deinem Mac. Alle Effekte laufen auf einer gemeinsa
 | Modus | Inhalt |
 |---|---|
 | **Decks** | Startseite mit all deinen Präsentationen und „Neu aus Vorlage“ |
-| **Editor** | Siehe oben |
+| ~~**Editor**~~ | *entfernt (Studio 2)* – Ersatz: Deck-Ansicht mit Anmerkungen |
 | **Folienübersicht** | Raster aller Folien mit Drag & Drop, Duplizieren und Überspringen. Umschaltbar auf **Raum**, um Folien für Kamerafahrten anzuordnen. |
 | **Präsentation** | Vollbild, Pfeiltasten, Leertaste und Presenter-Clicker. Videos und Effekte laufen live. |
 | **Referentenansicht** | Zweites Fenster bzw. zweiter Bildschirm: aktuelle und nächste Folie bzw. nächster Build, Notizen, Uhr und Timer |
@@ -355,7 +361,7 @@ Jede Phase endet mit etwas, das du **wirklich benutzen** kannst.
 - Builds (Klick + automatische Folge) mit den ersten Presets: Fade, Rise, Blur-Rise, Scale-In, Mask-Reveal, Wort für Wort
 - Übergänge: Blur-Dissolve, Push und **Magic Move v1**
 - Präsentationsmodus im Vollbild (Tastatur und Clicker)
-- Basis-Editor: auswählen, verschieben, skalieren, Text direkt bearbeiten, Inspector-Grundfunktionen, Undo/Redo, Speichern in die Datei
+- ~~Basis-Editor: auswählen, verschieben, skalieren, Text direkt bearbeiten, Inspector-Grundfunktionen, Undo/Redo, Speichern in die Datei~~ *(entfernt, Studio 2)*
 - Ein Theme und ca. 6 Layouts, Brand-Kit mit deinen Farben, Logo und Schriften
 - Erste Version der Erweiterung über eigene Komponenten (`custom/`)
 - `npm run shots` für Claudes visuelle Kontrolle
@@ -367,7 +373,8 @@ Jede Phase endet mit etwas, das du **wirklich benutzen** kannst.
   duplizieren, löschen, Vorschau), Theme `silber`, 8 Layouts, Lucide-Icons, eigene Komponenten (`custom/FilmStrip.tsx`),
   `npm run shots`. Bewusst nach Phase 2 verschoben: Mehrfachauswahl und Drehen per Griff.
 
-### Phase 2: Editor wie Keynote ✅ erledigt
+### Phase 2: Editor wie Keynote ⛔ entfernt (Studio 2) – war ✅ erledigt
+> Entfernt in Studio 2 (siehe `UMBAU.md`): der gesamte Editor. Was blieb: Master-Folien und `textStyles` im Format (Claude nutzt sie).
 - Hilfslinien & Einrasten, Mehrfachauswahl, Drehen
 - Ebenen-Liste, Gruppieren, Sperren, Ausblenden
 - Schwebende Mini-Toolbar
@@ -413,8 +420,7 @@ Jede Phase endet mit etwas, das du **wirklich benutzen** kannst.
   mit aktueller/nächster Folie im genauen Klick-Zustand, Notizen (Schriftgröße einstellbar), Uhr, Timer, Ziel-Fortschritt,
   „Publikum öffnen“ (Chrome: automatisch auf den zweiten Bildschirm), Probe-Modus mit Zeiten pro Folie, Vergleich zur
   letzten Probe und Ziel in Minuten (`rehearsal.json`), Handy-Fernbedienung mit QR-Code, Notizen, Schwarzbild,
-  Vibration und wach bleibendem Bildschirm. Ein Knopf im Editor folgt nach dem Merge von Phase 2 (Taste R im
-  Präsentationsmodus geht schon).
+  Vibration und wach bleibendem Bildschirm. Ein Knopf für die Referentenansicht sitzt jetzt in der Deck-Ansicht (Studio 2).
 
 ### Phase 5: Templates & Bibliothek ✅ erledigt
 - 3–4 Themes, vollständige Layout-Bibliothek
@@ -427,7 +433,7 @@ Jede Phase endet mit etwas, das du **wirklich benutzen** kannst.
   Chart, Vergleich, Ablauf, Über mich, Kontakt; Logos als Icon in Textfarbe, damit sie in jedem Theme sichtbar sind).
   6 Bausteine (`templates/blocks/`, eigenes Schema) mit animierter Vorschau beim Darüberfahren im Editor – Folien-
   Bausteine kommen als neue Folie, Element-Bausteine als Gruppe auf die aktuelle Folie. 4 Deck-Vorlagen
-  (`templates/decks/`) aus den Layouts zusammengesetzt; Startseite mit „Neues Deck“ (leer mit Theme oder aus Vorlage).
+  (`templates/decks/`) aus den Layouts zusammengesetzt; Startseite mit „Neues Deck“ *(entfernt, Studio 2: jetzt `npm run new`)*.
   Theme-Wechsel im Inspector setzt Hintergründe/Effekte passend neu. `npm run validate` prüft auch Bausteine und
   Vorlagen. Skill `/deck` unter `.claude/skills/deck/`, Erweiterungen in `EXTENDING.md`.
 
@@ -449,7 +455,7 @@ Jede Phase endet mit etwas, das du **wirklich benutzen** kannst.
 - Speicher bleibt das GitHub-Repo (eine Wahrheit für Mac, Handy und Claude). Der Zugangsschlüssel liegt nur bei
   Vercel; auf dem Handy meldest du dich mit einem Passwort an.
 - Leichtes Bearbeiten auf dem Handy: Folien blättern, Text ändern, Elemente antippen/verschieben/löschen, Notizen,
-  Folien sortieren/duplizieren/anlegen, präsentieren.
+  Folien sortieren/duplizieren/anlegen, präsentieren. *(Bearbeiten entfernt, Studio 2: dort jetzt ansehen, anmerken, präsentieren.)*
 - *Umgesetzt:* GitHub-Backend für die komplette App-API (Decks, Brand-Kit, Themes, Layouts, Bausteine, Vorlagen,
   Medien, Schriften, Proben) mit Inhalts-Cache über Blob-SHAs, ein Commit pro Speichern, Abgleich alle 15 s.
   Service Worker lädt Medien aus dem privaten Repo (inkl. Video-Range für Safari). Anmeldeseite, Abmelden.
@@ -463,6 +469,7 @@ Jede Phase endet mit etwas, das du **wirklich benutzen** kannst.
   echtes Zusammenführen bei gleichzeitigen Änderungen (zuletzt gespeichert gewinnt, Konflikte werden gemeldet).
 
 ### Als Nächstes: Studio aufs Handy bringen ⏳ offen
+> Aktuelle Schrittliste (Stand Studio 2): `README.md` → „Noch offen: Vercel einrichten“. Hier der ursprüngliche Stand:
 Der Code ist fertig (PR #6), es fehlt die Einrichtung und der Test im echten Leben:
 - [ ] PR #6 mergen (Entwurf → bereit → mergen).
 - [ ] GitHub: Fine-grained Token anlegen – nur dieses Repo, „Contents: Read and write“, Ablauf z. B. 1 Jahr.
@@ -575,7 +582,7 @@ Eigene Komponenten (`custom/`) bleiben der Notausgang für alles, was das Schema
 - **Geräte-Probe**: In der Referentenansicht ein „Probelauf“, der jede Folie auf dem echten Gerät abspielt, die
   Bildrate misst und Folien markiert, die ruckeln.
 
-#### 8.4 Editor: feilen statt bauen
+#### 8.4 Editor: feilen statt bauen *(entfernt, Studio 2 – Claude baut und feilt über Dateien)*
 
 - **Zeitleiste** unter der Folie (einklappbar): Spuren pro Element und Schritt, Balken ziehen = Start/Dauer ändern,
   Kurve wählen, Vorschau ab hier. Mehr nicht – das Bauen macht Claude.

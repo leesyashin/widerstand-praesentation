@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * Deck-Format v1 – die eine Wahrheit für Editor, Präsentation und Claude.
+ * Deck-Format v1 – die eine Wahrheit für Ansicht, Präsentation und Claude.
  * Alle Objekte sind strikt: unbekannte Felder (z. B. Tippfehler) sind ein Fehler.
  * Maße sind logische Pixel im Koordinatensystem von `format` (z. B. 1920×1080).
  * Zeiten sind Millisekunden.
@@ -242,7 +242,7 @@ const elementBase = {
   tilt: z.strictObject({ x: z.number().min(-60).max(60).optional(), y: z.number().min(-60).max(60).optional() }).optional(),
   locked: z.boolean().optional(),
   hidden: z.boolean().optional(),
-  /** Gruppe: Elemente mit gleichem `group` werden im Editor gemeinsam ausgewählt und bewegt. */
+  /** Gruppe: Elemente mit gleichem `group` sind rein organisatorisch zusammengehörig. */
   group: id.optional(),
   build: Build.optional(),
   /** Freie Bewegungen auf der Zeitleiste (zusätzlich zu `build`). */

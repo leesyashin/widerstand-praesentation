@@ -64,7 +64,7 @@ export function MeshBackground({ colors, animate, mode }: { colors: string[]; an
   )
 }
 
-/** Filmkorn: im Editor und in der Präsentation lebendig, sonst ein Standbild. */
+/** Filmkorn: in der Ansicht und in der Präsentation lebendig, sonst ein Standbild. */
 export function Grain({ amount, mode }: { amount: number; mode: RenderMode }) {
   const fx = useEffectScale()
   const strength = Math.min(1, amount * fx)

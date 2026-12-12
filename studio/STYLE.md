@@ -1,7 +1,9 @@
 # Stil-Bibel
 
-> Erste Fassung. Wird mit jeder Präsentation geschärft – mit deinen Referenzen, deinem Logo, deinen Farben.
-> Claude hält sich beim Bauen von Decks an diese Regeln.
+> Wird mit jeder Präsentation geschärft. Claude liest diese Datei vor jedem neuen Deck.
+> Die Gestaltung ist **pro Deck frei**: Das Brand-Kit unten ist eine Vorlage unter mehreren (vor allem für Kundendecks und Vincents
+> eigenes Auftreten), kein Pflichtlook. Die Abschnitte Komposition, Typografie und Motion gelten als Handwerk für jedes Deck;
+> „Freie Looks“ weiter unten sagt, was dabei fest bleibt.
 
 ## Haltung
 
@@ -23,7 +25,7 @@ gleichzeitige Bewegungen, keine dauerhaften Schleifen auf vielen Elementen, Blur
 Shader-Looks (distort/chromatic/glitch) höchstens auf einer Folie, Partikel ≤ 1500, höchstens zwei WebGL-Ebenen
 (Licht-Verlauf, Generativ, Partikel) pro Folie.
 
-## Brand-Kit (festgelegt)
+## Brand-Kit (eine Vorlage, festgelegt)
 
 | Bereich | Wahl | Umsetzung |
 |---|---|---|
@@ -42,8 +44,27 @@ Shader-Looks (distort/chromatic/glitch) höchstens auf einer Folie, Partikel ≤
 | `sachlich` | Graphit, klare Typo, keine Effekte | Angebote, Arbeitsstände |
 | `papier` | Hell, Papierweiß, dunkle Schrift, viel Weißraum | Vorträge, Workshops |
 
-Pro Deck ein Theme. Die Regeln unten gelten für alle; „dunkel/hell“ meint dann die Rollen (`brand.background`,
+Pro Deck ein Theme (`npm run new -- <name> --theme <theme>` oder `--template`). Die Regeln unten gelten für alle; „dunkel/hell“ meint dann die Rollen (`brand.background`,
 `brand.text`), die das Theme mit Farben belegt.
+
+## Freie Looks (eigene Gestaltung pro Deck)
+
+Ein Deck darf völlig anders aussehen als das Brand-Kit – Schul-Referat in Bunt, Kunden-Pitch im Corporate Design des Kunden,
+Portfolio mit Foto-Vollflächen. Dafür gilt:
+
+- **Tokens trotzdem über `deck.colors` und `textStyles`.** Eigene Farben als Satz in `deck.colors` (Hex je Token, überschreibt Brand-Kit und
+  Theme) und eigene Schriftgrößen/-gewichte in `textStyles`, nicht als Hex und `fontSize` an jedem Element. Dann bleiben Layouts, Bausteine,
+  Master und spätere Änderungen („Schrift größer“, „andere Akzentfarbe“) eine einzige Stelle. Eigene Schriften nach `decks/<name>/assets/`
+  und in `textStyles.<stil>.font` benennen. Neue Paletten (für die Bibliothek) Vincent erst als Beispiele zeigen.
+- **Lesbar am Beamer und auf dem iPad.** Mindestgrößen passend zum `audit`: nichts unter **22 px** (darunter Hinweis, unter **18 px** Fehler);
+  Die Typo-Skala des Brand-Kits ist ein guter Maßstab (`body` 32, `caption` 24, `label` 22, `subtitle` 42 px). Kontrast mindestens **4,5:1** (unter 3:1 Fehler; große Schrift ab 32 px
+  darf bis 3:1). Text über Bildern: Verlauf, Vignette oder Glas dahinter – der Audit misst gegen das tatsächlich gezeichnete Bild.
+- **Ränder und Ordnung bleiben:** Text komplett auf der Folie, nichts Überlappendes, Rahmen so groß wie der Text (sonst `overflow`). Wer bewusst
+  bricht (Text über den Rand, absichtliche Überlagerung), setzt `auditIgnore` am Element – mit Grund.
+- **Eigene Sprache konsequent:** Ein Deck bekommt wenige Schriften (≤ 2), wenige Farben (Grund, Text, ein Akzent, ggf. eine zweite), ein Raster und
+  eine Motion-Stufe. Zufallsmix wirkt unfertig.
+- **Archiv-Decks** (`html`-Element) behalten ihr Original-Design; der Audit sieht dort nicht hinein.
+- Nach dem Bau immer ansehen (`shots --sheet`): Der Audit findet Fehler, aber keinen schlechten Geschmack.
 
 ## Komposition
 
