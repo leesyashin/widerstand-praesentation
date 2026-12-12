@@ -18,7 +18,7 @@
     "subtitle": { "font": "text", "size": 38, "weight": 400, "lineHeight": 1.35, "letterSpacing": 0, "color": "brand.textMuted" },
     "body": { "font": "text", "size": 30, "weight": 400, "lineHeight": 1.5, "letterSpacing": 0, "color": "brand.text" },
     "caption": { "font": "text", "size": 23, "weight": 400, "lineHeight": 1.4, "letterSpacing": 0.005, "color": "brand.textMuted" },
-    "label": { "font": "text", "size": 21, "weight": 600, "lineHeight": 1.2, "letterSpacing": 0.1, "color": "brand.accent", "uppercase": true }
+    "label": { "font": "text", "size": 22, "weight": 600, "lineHeight": 1.2, "letterSpacing": 0.1, "color": "brand.accent", "uppercase": true }
   },
   "backgrounds": {
     "title": { "type": "gradient", "from": "brand.surface", "to": "brand.background", "angle": 160 },

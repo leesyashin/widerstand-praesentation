@@ -313,10 +313,27 @@ function Show({ deck, name, startId, player }: { deck: Deck; name: string; start
     }
   }, [])
 
+  // Folie mit bedienbarer HTML-Seite: Klicks und Tasten gehören der Seite – die Bedienleiste bleibt deshalb sichtbar.
+  const interactive = deck.slides[current]?.elements.some((e) => e.type === 'html' && e.interactive && !e.hidden) ?? false
+
+  // Die Seite im Rahmen kann selbst weiterschalten: parent.postMessage({ studio: 'next' | 'prev' }, '*').
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const command = (e.data as { studio?: unknown } | null)?.studio
+      if (command !== 'next' && command !== 'prev') return
+      const frames = [...document.querySelectorAll<HTMLIFrameElement>('iframe.el-html')]
+      if (!frames.some((f) => f.contentWindow === e.source)) return
+      if (command === 'next') commands.current.next()
+      else commands.current.prev()
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
+
   const visible = leaving === undefined ? [current] : [leaving, current]
   return (
     <div
-      className={`present ${idle ? 'is-idle' : ''}`}
+      className={`present ${idle ? 'is-idle' : ''} ${interactive ? 'present--interactive' : ''}`}
       onTouchStart={(e) => {
         const t = e.touches[0]
         touch.current = t ? { x: t.clientX, y: t.clientY } : null
@@ -379,8 +396,9 @@ function Show({ deck, name, startId, player }: { deck: Deck; name: string; start
           {ended && !black && <span>{player ? 'Ende der Präsentation · ← zurück' : 'Ende der Präsentation · Esc zum Beenden'}</span>}
         </div>
       )}
-      {player && (
+      {(player || interactive) && (
         <PlayerBar
+          onExit={player ? undefined : exit}
           position={nav.pos}
           total={order.length}
           ended={ended}
@@ -395,6 +413,7 @@ function Show({ deck, name, startId, player }: { deck: Deck; name: string; start
 
 /** Bedienleiste des Web-Players: erscheint bei Mausbewegung (ausgeblendet mit .is-idle). */
 function PlayerBar(props: {
+  onExit?: () => void
   position: number
   total: number
   ended: boolean
@@ -427,6 +446,11 @@ function PlayerBar(props: {
           Von vorn
         </button>
       ) : null}
+      {props.onExit && (
+        <button className="player-bar__btn player-bar__btn--text" title="Präsentation beenden (Esc)" onClick={stop(props.onExit)}>
+          Beenden
+        </button>
+      )}
       {document.fullscreenEnabled && (
         <button className="player-bar__btn player-bar__btn--text" title="Vollbild (F)" onClick={stop(fullscreen)}>
           Vollbild

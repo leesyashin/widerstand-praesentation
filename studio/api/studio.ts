@@ -156,8 +156,13 @@ async function proxy(cfg: Env, req: Request, route: string, search: string): Pro
 const TYPES: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', avif: 'image/avif', gif: 'image/gif',
   svg: 'image/svg+xml', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
+  html: 'text/html; charset=utf-8', htm: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8',
+  js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8', txt: 'text/plain; charset=utf-8',
+  mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', ico: 'image/x-icon',
   json: 'application/json', woff2: 'font/woff2', woff: 'font/woff', otf: 'font/otf', ttf: 'font/ttf',
 }
+
+const HTML_SANDBOX = 'sandbox allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock'
 
 /** Datei roh – gestreamt, damit auch Videos über Vercels 4,5-MB-Grenze für Antworten gehen. */
 async function media(cfg: Env, rel: string | null): Promise<Response> {
@@ -167,6 +172,8 @@ async function media(cfg: Env, rel: string | null): Promise<Response> {
   if (!res.ok) return new Response(null, { status: res.status === 401 ? 502 : res.status })
   const type = TYPES[full.split('.').pop()!.toLowerCase()] ?? 'application/octet-stream'
   const headers = new Headers({ 'Content-Type': type, 'Cache-Control': 'private, no-cache' })
+  // HTML-Dateien aus dem Deck laufen immer in einer leeren Herkunft – auch wenn jemand die Adresse direkt öffnet.
+  if (type.startsWith('text/html')) headers.set('Content-Security-Policy', HTML_SANDBOX)
   if (res.headers.get('content-length')) headers.set('Content-Length', res.headers.get('content-length')!)
   return new Response(res.body, { headers })
 }

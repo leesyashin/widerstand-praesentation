@@ -10,7 +10,7 @@
     {
       "id": "intro",
       "layout": "titel",
-      "background": { "type": "meshGradient", "colors": ["brand.background", "brand.accent2", "brand.accent", "brand.surface"], "animate": true },
+      "background": { "type": "meshGradient", "colors": ["brand.background", "brand.accent2", "brand.textMuted", "brand.surface"], "animate": true },
       "effects": [{ "type": "grain", "amount": 0.1 }, { "type": "vignette", "amount": 0.3 }],
       "elements": [
         { "id": "kicker", "type": "text", "style": "label", "content": "Studio · Phase 1", "align": "center",
@@ -131,7 +131,7 @@
         { "id": "danke", "type": "text", "style": "title", "color": "brand.ink", "align": "center", "content": "Bereit für Phase 2.",
           "frame": { "x": 160, "y": 480, "w": 1600, "h": 130 },
           "build": { "in": { "preset": "blurRise" }, "trigger": "afterPrevious" } },
-        { "id": "hinweis", "type": "text", "style": "subtitle", "align": "center", "content": "Ändere diese Datei – die App aktualisiert sich sofort.",
+        { "id": "hinweis", "type": "text", "style": "subtitle", "color": "brand.accent2", "align": "center", "content": "Ändere diese Datei – die App aktualisiert sich sofort.",
           "frame": { "x": 160, "y": 630, "w": 1600, "h": 70 },
           "build": { "in": { "preset": "fade" }, "trigger": "afterPrevious" } }
       ]

@@ -43,7 +43,11 @@ async function download(rel) {
   const res = await fetch(`${scope}api/media?path=${encodeURIComponent(rel)}`, { credentials: 'same-origin', cache: 'no-store' })
   if (!res.ok) return new Response(null, { status: res.status })
   const type = res.headers.get('Content-Type') || 'application/octet-stream'
-  return new Response(await res.blob(), { headers: { 'Content-Type': type, 'Accept-Ranges': 'bytes' } })
+  const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes' }
+  // HTML-Seiten (Element „html“) laufen im iframe mit sandbox; zusätzlich auch ohne Rahmen nur in leerer Herkunft.
+  const csp = res.headers.get('Content-Security-Policy')
+  if (csp) headers['Content-Security-Policy'] = csp
+  return new Response(await res.blob(), { headers })
 }
 
 /** Safari spielt Videos nur mit Teilantworten (206) ab. */

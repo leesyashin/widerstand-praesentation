@@ -225,6 +225,9 @@ const generativeFields = {
   animate: z.boolean().optional(),
 }
 
+/** Prüfungen von `npm run audit` – für `auditIgnore` am Element. */
+export const AuditCheck = z.enum(['overflow', 'outside', 'overlap', 'small-text', 'contrast', 'missing-file'])
+
 const elementBase = {
   id,
   /** Gleicher `match` auf zwei aufeinanderfolgenden Folien → Magic Move. */
@@ -246,6 +249,11 @@ const elementBase = {
   motion: z.array(Motion).optional(),
   /** Shader-Looks auf dem Element: Verzerrung, Farbversatz, Glitch. */
   looks: z.array(Look).optional(),
+  /**
+   * Bewusste Ausnahmen für `npm run audit`: Prüfungen, die für dieses Element nichts melden sollen
+   * (z. B. ein Text, der absichtlich über den Rand läuft: `["outside"]`).
+   */
+  auditIgnore: z.array(AuditCheck).optional(),
 }
 
 export const TextStyle = z.enum(['display', 'title', 'heading', 'subtitle', 'body', 'caption', 'label'])
@@ -417,12 +425,32 @@ export const LottieElement = z.strictObject({
 export const CustomElement = z.strictObject({
   ...elementBase,
   type: z.literal('custom'),
-  /** Name einer Komponente in studio/custom/, z. B. "FilmStrip". */
+  /** Name einer Komponente aus decks/<deck>/components/ (Vorrang) oder studio/custom/, z. B. "FilmStrip". */
   component: z.string().regex(/^[A-Z][A-Za-z0-9]*$/, 'PascalCase, z. B. "FilmStrip"'),
   props: z.record(z.string(), z.unknown()).optional(),
 })
 
+/**
+ * Eigenständige HTML-Datei im Rahmen (iframe, sandbox: Skripte erlaubt, kein Zugriff auf die App) – für freie Folien
+ * und alte HTML-Präsentationen. Die Datei sollte in sich geschlossen sein (CSS, Skripte, Bilder, Schriften eingebettet
+ * oder als data:-URL), dann läuft sie überall gleich: lokal, im Web-Player und in der gehosteten App.
+ * Standard: nur Anzeige (keine Zeigerereignisse, die Folie bleibt klick- und wischbar). Mit `interactive: true`
+ * bedient man die Seite im Rahmen; weiter geht es dann über die Bedienleiste der Präsentation, die Tastatur
+ * (solange der Fokus nicht im Rahmen liegt) oder eine Nachricht der Seite: `parent.postMessage({ studio: 'next' }, '*')`
+ * (`'prev'` für zurück).
+ */
+export const HtmlElement = z.strictObject({
+  ...elementBase,
+  type: z.literal('html'),
+  /** HTML-Datei im Deck, z. B. "assets/intro.html". */
+  src: z
+    .string()
+    .regex(/^assets\/[^\s]+\.html?$/i, 'HTML-Datei im Deck-Ordner, z. B. "assets/intro.html"'),
+  interactive: z.boolean().optional(),
+})
+
 export const Element = z.discriminatedUnion('type', [
+  HtmlElement,
   PathElement,
   ParticlesElement,
   GenerativeElement,
@@ -679,6 +707,8 @@ export type ImageElement = z.infer<typeof ImageElement>
 export type VideoElement = z.infer<typeof VideoElement>
 export type ShapeElement = z.infer<typeof ShapeElement>
 export type IconElement = z.infer<typeof IconElement>
+export type HtmlElement = z.infer<typeof HtmlElement>
+export type AuditCheck = z.infer<typeof AuditCheck>
 export type CustomElement = z.infer<typeof CustomElement>
 export type ChartElement = z.infer<typeof ChartElement>
 export type PathElement = z.infer<typeof PathElement>

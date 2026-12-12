@@ -2,7 +2,13 @@
   "$schema": "../../src/schema/deck.schema.json",
   "version": 1,
   "title": "Motion-Demo",
-  "meta": { "category": "demo", "tags": ["Animation", "Motion"] },
+  "meta": {
+    "category": "demo",
+    "tags": [
+      "Animation",
+      "Motion"
+    ]
+  },
   "description": "Phase 8a–8c: Bewegung, Kurven, Pfade, Szenen, kinetische Typo, Formwandel, Daten, Partikel, Generativ, Shader-Looks, Physik.",
   "format": {
     "preset": "16:9",
@@ -1212,6 +1218,89 @@
           "content": "Läuft in Schleife – ein Klick geht weiter.",
           "style": "caption",
           "align": "center"
+        }
+      ]
+    },
+    {
+      "id": "freie-folien",
+      "transition": {
+        "type": "blurDissolve"
+      },
+      "background": {
+        "type": "color",
+        "color": "brand.background"
+      },
+      "elements": [
+        {
+          "id": "titel",
+          "type": "text",
+          "style": "title",
+          "content": "Freie Folien.",
+          "frame": {
+            "x": 160,
+            "y": 120,
+            "w": 1600,
+            "h": 130
+          },
+          "build": {
+            "in": {
+              "preset": "blurRise"
+            },
+            "trigger": "afterPrevious"
+          }
+        },
+        {
+          "id": "komponente",
+          "name": "Deck-eigene Komponente",
+          "type": "custom",
+          "component": "PulsRing",
+          "props": {
+            "rings": 5
+          },
+          "frame": {
+            "x": 160,
+            "y": 330,
+            "w": 640,
+            "h": 480
+          },
+          "build": {
+            "in": {
+              "preset": "fade"
+            },
+            "trigger": "afterPrevious"
+          }
+        },
+        {
+          "id": "seite",
+          "name": "HTML-Seite",
+          "type": "html",
+          "src": "assets/uhr.html",
+          "interactive": true,
+          "frame": {
+            "x": 960,
+            "y": 330,
+            "w": 800,
+            "h": 480
+          },
+          "build": {
+            "in": {
+              "preset": "fade"
+            },
+            "trigger": "afterPrevious"
+          }
+        },
+        {
+          "id": "hinweis",
+          "type": "text",
+          "style": "caption",
+          "align": "center",
+          "content": "Links: Komponente aus decks/motion-demo/components/ · Rechts: html-Element (assets/uhr.html, bedienbar)",
+          "frame": {
+            "x": 160,
+            "y": 900,
+            "w": 1600,
+            "h": 40
+          }
         }
       ]
     }

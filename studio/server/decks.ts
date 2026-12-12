@@ -114,11 +114,13 @@ export async function checkDeck(name: string, deck: Deck): Promise<Issue[]> {
   deck.slides.forEach((slide, si) => {
     slide.elements.forEach((el, ei) => {
       if (el.type !== 'custom') return
-      const found = ['.tsx', '.mdx'].some((ext) => existsSync(path.join(CUSTOM_DIR, el.component + ext)))
+      const found =
+        existsSync(path.join(dir, 'components', `${el.component}.tsx`)) ||
+        ['.tsx', '.mdx'].some((ext) => existsSync(path.join(CUSTOM_DIR, el.component + ext)))
       if (!found) {
         issues.push({
           path: formatPath(['slides', si, 'elements', ei, 'component']),
-          message: `Komponente fehlt: custom/${el.component}.tsx`,
+          message: `Komponente fehlt: decks/${name}/components/${el.component}.tsx oder custom/${el.component}.tsx`,
         })
       }
     })

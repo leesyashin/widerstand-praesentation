@@ -21,11 +21,17 @@ export type PublishResult =
 const VIRTUAL = 'virtual:studio-bundle'
 
 /** Stellt das Deck als Modul `virtual:studio-bundle` bereit und setzt den Seitentitel. */
-function bundlePlugin(data: unknown, title: string): Plugin {
+function bundlePlugin(data: unknown, title: string, deckName: string): Plugin {
   return {
     name: 'studio-bundle',
+    enforce: 'pre', // vor Vites eigener Glob-Auflösung, sonst greift der Austausch in custom.tsx nicht
     resolveId: (id) => (id === VIRTUAL ? '\0' + VIRTUAL : null),
     load: (id) => (id === '\0' + VIRTUAL ? `export default ${JSON.stringify(data)}` : null),
+    // Deck-eigene Komponenten: nur die Komponenten dieses Decks in den Player bündeln.
+    transform: (code, id) =>
+      id.replaceAll('\\', '/').endsWith('/src/engine/custom.tsx')
+        ? code.replace("'../../decks/*/components/*.tsx'", JSON.stringify(`../../decks/${deckName}/components/*.tsx`))
+        : null,
     transformIndexHtml: (html) => html.replaceAll('%STUDIO_TITLE%', escapeHtml(title)),
   }
 }
@@ -81,7 +87,7 @@ export async function publishDeck(name: string, outDir = path.join(PUBLISHED_DIR
     base: './',
     logLevel: 'warn',
     publicDir: false,
-    plugins: [react(), bundlePlugin({ name, deck: deck.deck, brand: brand.brand, theme }, deck.deck.title)],
+    plugins: [react(), bundlePlugin({ name, deck: deck.deck, brand: brand.brand, theme }, deck.deck.title, name)],
     build: {
       outDir,
       emptyOutDir: true,

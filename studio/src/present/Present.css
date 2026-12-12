@@ -93,6 +93,19 @@
   pointer-events: none;
 }
 
+/* Folie mit bedienbarer HTML-Seite: Leiste bleibt (dezent) stehen, weil Mausbewegungen im Rahmen nicht ankommen. */
+.present--interactive .player-bar,
+.present--interactive.is-idle .player-bar {
+  opacity: 0.55;
+  translate: 0 0;
+  pointer-events: auto;
+}
+
+.present--interactive .player-bar:hover,
+.present--interactive .player-bar:focus-within {
+  opacity: 1;
+}
+
 .player-bar__btn {
   min-width: 36px;
   height: 32px;

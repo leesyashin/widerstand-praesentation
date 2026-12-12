@@ -19,6 +19,7 @@ export const TYPE_LABEL: Record<Element['type'], string> = {
   chart: 'Diagramm',
   lottie: 'Animation',
   custom: 'Baustein',
+  html: 'HTML-Seite',
 }
 
 /** Textanfang eines Elements (Text) oder ein kurzer Hinweis (Datei, Komponente). */
@@ -31,6 +32,7 @@ export function elementSnippet(el: Element, max = 60): string {
     case 'image':
     case 'video':
     case 'lottie':
+    case 'html':
       raw = el.src
       break
     case 'icon':

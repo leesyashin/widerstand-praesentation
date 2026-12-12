@@ -224,7 +224,7 @@ function View({ raw, name, slideId, issues }: { raw: Deck; name: string; slideId
           <button type="button" className={`act ${panel ? 'is-on' : ''}`} aria-pressed={panel} onClick={() => setPanel((p) => !p)}>
             <Icon name="list" size={20} />
             <span>Anmerkungen</span>
-            {openCount > 0 && <b className="count">{openCount}</b>}
+            {openCount > 0 && <b className="note-badge">{openCount}</b>}
           </button>
           <button type="button" className="act" onClick={() => presenter(false)} title="Referentenansicht: Notizen, Timer, Handy-Fernbedienung">
             <Icon name="screen" size={20} />
@@ -381,7 +381,7 @@ function View({ raw, name, slideId, issues }: { raw: Deck; name: string; slideId
                 <Stage format={deck.format}>
                   <SlideView slide={s} deckName={name} mode="thumb" width={deck.format.width} height={deck.format.height} />
                 </Stage>
-                {open > 0 && <b className="count thumb__count">{open}</b>}
+                {open > 0 && <b className="note-badge thumb__count">{open}</b>}
               </span>
               <span className="thumb__no">{i + 1}</span>
             </a>

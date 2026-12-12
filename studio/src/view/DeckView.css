@@ -139,7 +139,7 @@
   color: var(--accent);
 }
 
-.count {
+.note-badge {
   display: inline-grid;
   place-items: center;
   min-width: 18px;
@@ -163,11 +163,11 @@
 
 /* Auf schmalen Kopfzeilen nur Symbole */
 @media (max-width: 1099px) {
-  .view__actions .act > span:not(.count) {
+  .view__actions .act > span:not(.note-badge) {
     display: none;
   }
 
-  .view__actions .act > .count {
+  .view__actions .act > .note-badge {
     position: absolute;
     top: 3px;
     right: 1px;
@@ -858,11 +858,11 @@
     font-weight: 500;
   }
 
-  .view__actions .act > span:not(.count) {
+  .view__actions .act > span:not(.note-badge) {
     display: inline;
   }
 
-  .view__actions .act > .count {
+  .view__actions .act > .note-badge {
     top: 2px;
     right: 8px;
   }

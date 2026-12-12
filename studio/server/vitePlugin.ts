@@ -1,3 +1,4 @@
+import { createReadStream, existsSync, statSync } from 'node:fs'
 import path from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin, ViteDevServer } from 'vite'
@@ -239,12 +240,30 @@ function watchFiles(server: ViteDevServer) {
   server.watcher.on('unlinkDir', onFile)
 }
 
+/**
+ * HTML-Dateien aus Decks (Element „html“) roh ausliefern: Vite würde sie sonst wie Seiten der App umschreiben
+ * (Dev-Client einfügen). Mit CSP sandbox – wie in der gehosteten Version.
+ */
+function serveDeckHtml(req: IncomingMessage, res: ServerResponse, next: () => void) {
+  const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://studio').pathname)
+  if (req.method !== 'GET' || !/^\/(decks|brand)\/.+\.html?$/i.test(pathname)) return next()
+  const file = path.resolve(STUDIO_ROOT, pathname.slice(1))
+  const inside = [DECKS_DIR, BRAND_DIR].some((dir) => !path.relative(dir, file).startsWith('..'))
+  if (!inside || !existsSync(file) || !statSync(file).isFile()) return next()
+  res.statusCode = 200
+  res.setHeader('Content-Type', 'text/html; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('Content-Security-Policy', 'sandbox allow-scripts allow-forms allow-popups allow-modals allow-pointer-lock')
+  createReadStream(file).pipe(res)
+}
+
 /** Datei-Dienst für Studio: Decks lesen und Anmerkungen speichern über /api und Live-Updates bei Änderungen von außen. */
 export function studioFiles(): Plugin {
   return {
     name: 'studio-files',
     configureServer(server) {
       watchFiles(server)
+      server.middlewares.use(serveDeckHtml)
       server.middlewares.use((req, res, next) => {
         handleShare(server, req, res)
           .then((handled) => {
