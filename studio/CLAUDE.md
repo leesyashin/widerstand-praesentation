@@ -37,7 +37,7 @@ Engine erweitern), `UMBAU.md` (Umbau zu Studio 2), `PLAN.md` (Gesamtplan, Editor
 | `npm run dev` / `dev:remote` | App starten (http://localhost:5173; `dev:remote` auch im WLAN). Änderungen an Decks erscheinen live. |
 | `npm run build:cloud` | Gehostete App (Vercel) nach `dist/`. |
 
-Screenshots, Audit, PDF und PowerPoint brauchen Chromium (einmalig `npx playwright install chromium`) und starten den
+Screenshots, Audit, PDF und PowerPoint brauchen Chromium (in Cloud-Sessions vorinstalliert – dort nichts installieren; am eigenen Rechner einmalig `npx playwright install chromium`) und starten den
 Dev-Server selbst – `npm run dev` muss dafür nicht laufen. `shots/`, `exports/` und `published/` sind nicht im Git.
 
 ## Arbeitsablauf (jedes Deck, jede Änderung)
